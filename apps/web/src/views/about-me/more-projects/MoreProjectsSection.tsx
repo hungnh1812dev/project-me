@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { Slider, SliderOptions } from '@abyss/ab-slider';
 import { AbSlider, SliderCounter, useSliderState } from '@abyss/ab-slider/react';
 
+import { RevealGroup } from '@/components/motion/Reveal';
 import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 import { ProjectCover } from '@/features/about-me';
 import { hasText } from '@/lib/text/TextTemplate.rules';
@@ -100,7 +101,7 @@ export function MoreProjectsSection({ moreProjects }: { moreProjects: MoreProjec
     ...(nextLabel !== null ? { next: nextLabel } : {}),
   };
   return (
-    <div className="flex flex-col gap-6">
+    <RevealGroup className="flex flex-col gap-6">
       {projects.length > 0 ? (
         <>
           {title !== null ? (
@@ -147,6 +148,6 @@ export function MoreProjectsSection({ moreProjects }: { moreProjects: MoreProjec
           </Link>
         ) : null}
       </div>
-    </div>
+    </RevealGroup>
   );
 }

@@ -58,8 +58,10 @@ export async function shareImageOfPageProjectPersonal(): Promise<Response> {
   return shareImageOf({ title: view.title });
 }
 
+/** North-east arrow: JSX has no named entity for it. */
+const NEW_TAB_ARROW = '\u2197';
 const LINK_CLASS =
-  'text-primary focus-visible:ring-ring rounded-item font-semibold underline underline-offset-4 hover:no-underline focus-visible:ring-2 focus-visible:outline-none';
+  'text-primary focus-visible:ring-ring rounded-item inline-flex min-h-11 items-center gap-1 font-semibold underline underline-offset-4 hover:no-underline focus-visible:ring-2 focus-visible:outline-none';
 
 /**
  * `/about-me/personal` (AM-13 to AM-15): the way back, the title, the lead, the repository link, then the
@@ -99,7 +101,7 @@ export default async function PageProjectPersonal() {
               className={LINK_CLASS}
             >
               {repositoryLink.label}
-              <span aria-hidden="true"> &nearr;</span>
+              <span aria-hidden="true">{NEW_TAB_ARROW}</span>
             </a>
           ) : null}
         </header>

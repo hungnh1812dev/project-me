@@ -220,20 +220,24 @@ describe('adapterFor integer', () => {
   }
 
   it.each([
-    [true, '-1', EN_TEXT.content.negativeInteger],
-    [true, 'x', EN_TEXT.content.invalidInteger],
-    [true, '0', null],
-    [false, '-1', null],
-  ])('unsigned %s: "%s" shows %s (CE-2)', async (isUnsigned, typed, message) => {
+    ['-1', EN_TEXT.content.negativeInteger],
+    ['x', EN_TEXT.content.invalidInteger],
+  ])('an unsigned integer refuses "%s" with "%s" (CE-2)', async (typed, message) => {
+    render(<Field isUnsigned />);
+    await userEvent.type(screen.getByLabelText('Value'), typed);
+    await userEvent.tab();
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+
+  it.each([
+    [true, '0'],
+    [false, '-1'],
+  ])('unsigned %s: takes "%s" (CE-2)', async (isUnsigned, typed) => {
     render(<Field isUnsigned={isUnsigned} />);
     const input = screen.getByLabelText('Value');
     await userEvent.type(input, typed);
     await userEvent.tab();
-    if (message === null) {
-      await waitFor(() => expect(input).not.toHaveAttribute('aria-invalid', 'true'));
-      expect(screen.queryByText(EN_TEXT.content.negativeInteger)).toBeNull();
-    } else {
-      expect(await screen.findByText(message)).toBeInTheDocument();
-    }
+    await waitFor(() => expect(input).not.toHaveAttribute('aria-invalid', 'true'));
+    expect(screen.queryByText(EN_TEXT.content.negativeInteger)).toBeNull();
   });
 });

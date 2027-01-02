@@ -27,7 +27,7 @@ export function RoleAnswers({ data }: { data: RolesData }) {
             type="button"
             aria-pressed={index === chosenIndex}
             onClick={() => setChosenIndex(index)}
-            className="border-border rounded-item text-foreground focus-visible:ring-ring aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:border-primary border px-3 py-1.5 text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none"
+            className="border-border rounded-item text-foreground focus-visible:ring-ring aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:border-primary min-h-11 border px-3 py-1.5 text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none"
           >
             {role.name}
           </button>

@@ -18,13 +18,8 @@ import { formatDateTime } from '@lib/DateFormat.rules';
 import { useSearchParams } from 'react-router';
 
 import { AuditLogDetail } from './AuditLogDetail';
-import {
-  AuditLogFilters,
-  isFiltered,
-  readFilter,
-  writeChangedFilter,
-  writeFilter,
-} from './AuditLogFilters';
+import { isFiltered, readFilter, writeChangedFilter, writeFilter } from './AuditLogFilter.rules';
+import { AuditLogFilters } from './AuditLogFilters';
 import { columnsOf } from './AuditLogsTable';
 import { PurgeAuditLogsDialog } from './PurgeAuditLogsDialog';
 import { SignInSummaryView } from './SignInSummaryView';

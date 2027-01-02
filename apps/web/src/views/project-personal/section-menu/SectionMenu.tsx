@@ -58,7 +58,7 @@ function useCurrentAnchor(anchors: readonly string[]): string | null {
 }
 
 const LINK_BASE_CLASS =
-  'focus-visible:ring-ring rounded-item block border-l-2 py-2 pr-2 pl-3 text-base leading-snug focus-visible:ring-2 focus-visible:outline-none';
+  'focus-visible:ring-ring rounded-item flex min-h-11 items-center border-l-2 py-2 pr-2 pl-3 text-base leading-snug focus-visible:ring-2 focus-visible:outline-none';
 const LINK_IDLE_CLASS = 'text-muted-foreground hover:text-foreground border-transparent';
 const LINK_CURRENT_CLASS = 'text-foreground border-primary bg-muted font-semibold';
 

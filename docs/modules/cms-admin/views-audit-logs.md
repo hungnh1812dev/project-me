@@ -41,7 +41,7 @@ Filters: `AuditLogFilters.tsx`. Table: `AuditLogsTable.tsx`. Cleaning: `PurgeAud
 <!-- prettier-ignore-start -->
 
 ```
-audit-logs/ (6 files)
+audit-logs/ (7 files)
 ```
 
 Tests: 3 files (not listed).
@@ -49,6 +49,7 @@ Tests: 3 files (not listed).
 | File | Description |
 |---|---|
 | `AuditLogDetail.tsx` | Detail of one event |
+| `AuditLogFilter.rules.ts` | TODO (exports `KnownFilterValues`, `actorTypeOrEmpty`, `readFilter`, `writeFilter` +2) |
 | `AuditLogFilters.tsx` | Filter form |
 | `AuditLogsPage.tsx` | The page |
 | `AuditLogsTable.tsx` | Events table |

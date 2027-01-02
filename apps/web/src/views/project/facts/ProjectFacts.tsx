@@ -1,3 +1,4 @@
+import { RevealGroup } from '@/components/motion/Reveal';
 import { HTMLParser } from '@/lib/html-parser/HTMLParser';
 
 import type { ProjectView } from '../PageProject.graphql';
@@ -26,7 +27,7 @@ export function ProjectFacts({ project }: { project: ProjectView }) {
   const hasFacts = hasDetails || liveLink !== null;
   if (!hasProjectFacts(project)) return null;
   return (
-    <aside className="flex flex-col gap-8">
+    <RevealGroup as="aside" className="flex flex-col gap-8">
       {work.length > 0 ? (
         <section className="flex flex-col gap-4">
           {labels.work !== null ? (
@@ -60,7 +61,7 @@ export function ProjectFacts({ project }: { project: ProjectView }) {
               <a
                 href={liveLink}
                 rel="noopener noreferrer"
-                className="text-primary focus-visible:ring-ring rounded-item font-semibold underline underline-offset-4 hover:no-underline focus-visible:ring-2 focus-visible:outline-none"
+                className="text-primary focus-visible:ring-ring rounded-item inline-flex min-h-11 items-center gap-1 font-semibold underline underline-offset-4 hover:no-underline focus-visible:ring-2 focus-visible:outline-none"
               >
                 {labels.openLiveSite}
                 <span aria-hidden="true"> &rarr;</span>
@@ -69,6 +70,6 @@ export function ProjectFacts({ project }: { project: ProjectView }) {
           ) : null}
         </div>
       ) : null}
-    </aside>
+    </RevealGroup>
   );
 }

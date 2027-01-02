@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { executeGraphql } from '@/apis/server/graphql/Graphql.server';
+import { Reveal } from '@/components/motion/Reveal';
 import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 import { documentIdOf, ProjectCover, shownProjectsOf } from '@/features/about-me';
 import { shareImageOf } from '@/features/about-me/ShareImage.server';
@@ -78,7 +79,7 @@ export async function shareImageOfPageProject({ params }: ProjectParams): Promis
 const TECHNOLOGY_SEPARATOR = ', ';
 
 const LINK_CLASS =
-  'text-primary focus-visible:ring-ring rounded-item font-semibold underline underline-offset-4 hover:no-underline focus-visible:ring-2 focus-visible:outline-none';
+  'text-primary focus-visible:ring-ring rounded-item inline-flex min-h-11 items-center gap-1 font-semibold underline underline-offset-4 hover:no-underline focus-visible:ring-2 focus-visible:outline-none';
 
 /**
  * `/about-me/projects/<documentId>` (AM-7): the way back, the name, the introduction, the cover, the story,
@@ -128,7 +129,7 @@ export default async function PageProject({ params }: { params: Promise<{ docume
           <ProjectFacts project={project} />
         </div>
         {next !== null ? (
-          <nav className="border-border flex flex-col items-start gap-1 border-t pt-6">
+          <Reveal as="nav" className="border-border flex flex-col items-start gap-1 border-t pt-6">
             {labels.nextProject !== null ? (
               <span className="text-muted-foreground text-sm font-semibold">
                 {labels.nextProject}
@@ -138,7 +139,7 @@ export default async function PageProject({ params }: { params: Promise<{ docume
               {next.name}
               <span aria-hidden="true"> &rarr;</span>
             </Link>
-          </nav>
+          </Reveal>
         ) : null}
       </div>
     </>

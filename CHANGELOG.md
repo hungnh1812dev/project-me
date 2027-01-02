@@ -15,6 +15,10 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 - BugFixed(cms-admin): the audit log page filters by actor type and by one reviewer session (SA-3) - branch: fixed/doc-review-defects
 - BugFixed(cms-admin): the document header keeps the name and the actions on one row on a phone and has its blur (CE-18); a toast fades out in 200 ms (ADM-8) - branch: fixed/doc-review-defects
 - BugFixed(cms-admin): the nginx health routes write no access log line - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): the browser's back and forward buttons ask before unsaved schema work is left (SB-13) - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): the API status tiles have their icon square (ADM-18) - branch: fixed/doc-review-defects
+- BugFixed(web): on the About me pages the focus moves to the page when coming from another section, every link and button in the content is 44 px high, every text block rises into view, and the repository link shows its arrow instead of `&nearr;` (AM-17, AM-18) - branch: fixed/doc-review-defects
+- BugFixed(ab-slider): virtual slides are named by their place in the whole list (AS-42), and the autoplay button works outside the slider's root (AS-34) - branch: fixed/doc-review-defects
 - BugFixed(web): every unknown path under `/cv` carries the robots meta tag of the CV pages (PS-5) - branch: fixed/doc-review-defects
 - BugFixed(web): the link to all projects on `/about-me` shows with two projects or fewer too (AM-4) - branch: fixed/doc-review-defects
 - BugFixed(ab-slider): the progress rings do not advance the slider under reduced motion (AS-15), `pause()` and `toggle()` keep the remaining time (AS-33), and the counter is hidden while the slider is inactive (AS-31) - branch: fixed/doc-review-defects

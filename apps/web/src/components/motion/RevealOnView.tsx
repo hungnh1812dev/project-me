@@ -17,7 +17,19 @@ export interface RevealEngine<Library> {
 }
 
 export type RevealTag =
-  'div' | 'section' | 'article' | 'header' | 'figure' | 'h2' | 'h3' | 'p' | 'ul' | 'ol' | 'li';
+  | 'div'
+  | 'section'
+  | 'article'
+  | 'aside'
+  | 'nav'
+  | 'header'
+  | 'figure'
+  | 'h2'
+  | 'h3'
+  | 'p'
+  | 'ul'
+  | 'ol'
+  | 'li';
 
 export interface RevealOnViewProps extends HTMLAttributes<HTMLElement> {
   /** The tag the wrapper is; it adds no element of its own (web RULES "Motion" 1). */

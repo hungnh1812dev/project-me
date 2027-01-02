@@ -9,7 +9,7 @@ import { appEnv } from '@config/App.env';
 import { apiClient } from '@lib/Api.client';
 import { createQueryClient } from '@lib/QueryClient.setup';
 import { setNonce } from 'get-nonce';
-import { BrowserRouter } from 'react-router';
+import { createBrowserRouter, RouterProvider } from 'react-router';
 
 import { App } from './app/App';
 import { AppProviders } from './app/AppProviders';
@@ -30,15 +30,15 @@ if (nonce) setNonce(nonce);
 configureTurnstile({ siteKey: appEnv.turnstileSiteKey });
 
 const services = createAppServices(apiClient, createQueryClient());
+// A data router, so the leave guard can hold the browser's back and forward buttons (SB-13).
+const router = createBrowserRouter([{ path: '*', element: <App /> }]);
 // Once per page load, outside React, so StrictMode can't start it twice.
 void services.session.restore();
 
 createRoot(rootElement).render(
   <StrictMode>
     <AppProviders services={services}>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
+      <RouterProvider router={router} />
     </AppProviders>
   </StrictMode>,
 );

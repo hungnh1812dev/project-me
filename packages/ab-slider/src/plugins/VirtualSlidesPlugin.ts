@@ -1,4 +1,5 @@
 import {
+  fillLabel,
   shortestLoopStep,
   wrapIndex,
   type Slider,
@@ -217,7 +218,13 @@ export class VirtualSlidesPlugin implements SliderPlugin {
       if (this.shownItems[slide] === item) return;
       this.shownItems[slide] = item;
       const element = slider.slides[slide];
-      if (element) this.renderItem(element, item);
+      if (!element) return;
+      // The place in the whole list, not in the window of slide elements (AS-42).
+      element.setAttribute(
+        'aria-label',
+        fillLabel(slider.settings.labels.slideOf, { n: item + 1, count: this.itemCount }),
+      );
+      this.renderItem(element, item);
     });
   }
 }

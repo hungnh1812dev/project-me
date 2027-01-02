@@ -4,7 +4,6 @@ import {
   DateTimePicker,
   JsonInput,
   NumberInput,
-  SelectInput,
   SwitchInput,
   TextAreaInput,
   TextInput,
@@ -12,10 +11,10 @@ import {
 } from '@abyss/form-commons';
 import type { ScreenText } from '@config/locales';
 import { formatDateTime } from '@lib/DateFormat.rules';
-import { get, useFormContext, useWatch } from 'react-hook-form';
 
 import { MediaField, mediaToApi, mediaToForm } from '../../media';
 import { FIELD_TYPE, MASKED_VALUE } from '../Content.constants';
+import { EnumerationField } from './EnumerationField';
 import {
   booleanToForm,
   datetimeToApi,
@@ -135,38 +134,6 @@ function datetimeForList(value: unknown): string | null {
 
 function plainForList(value: unknown): string | null {
   return typeof value === 'string' || typeof value === 'number' ? String(value) : null;
-}
-
-/**
- * Choices are the field's options. A stored value no longer listed stays as an
- * extra "not allowed" choice until another value is picked (CE-2). A required field
- * shows the empty choice only until a value is picked.
- */
-function EnumerationField({
-  name,
-  label,
-  options = [],
-  isRequired = false,
-  copy,
-}: FieldRenderProps) {
-  const { formState } = useFormContext();
-  const stored: unknown = get(formState.defaultValues, name);
-  const current: unknown = useWatch({ name });
-  const isStaleValue =
-    typeof stored === 'string' && stored !== '' && !options.includes(stored) && current === stored;
-  const canBeEmpty = !isRequired || typeof current !== 'string' || current === '';
-  const choices = options.map((option) => ({ value: option, label: option }));
-  if (isStaleValue) {
-    choices.push({ value: stored, label: copy.enumeration.notAllowed(stored) });
-  }
-  return (
-    <SelectInput
-      name={name}
-      label={label}
-      options={choices}
-      placeholder={canBeEmpty ? copy.enumeration.emptyChoice : undefined}
-    />
-  );
 }
 
 /** The single map from field type to its input (SPEC: registry, not a switch). */

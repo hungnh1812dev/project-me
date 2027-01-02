@@ -261,6 +261,15 @@ describe('AutoplayIndicator', () => {
     expect(screen.getByRole('button', { name: 'Pause' })).toBeTruthy();
   });
 
+  it('keeps the focus in the slider on a mouse press, and is no Tab stop of its own', () => {
+    const first = makeFakeSlider();
+    render(<Pair first={first} second={makeFakeSlider()} />);
+    act(() => first.emit('keyboardFocusChange', { isKeyboardFocused: true }));
+    const button = screen.getByRole('button');
+    expect(fireEvent.mouseDown(button)).toBe(false);
+    expect(button).toHaveAttribute('tabindex', '-1');
+  });
+
   it('a click toggles and takes its labels from the labels prop', () => {
     const fake = makeFakeSlider();
     function Single() {
