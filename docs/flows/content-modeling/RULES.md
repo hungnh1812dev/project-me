@@ -12,6 +12,7 @@ Rules of this flow only. Rules it shares with other flows are in the files under
 4. Commit the printed GraphQL SDL with the schema change (D18).
 5. Name component tables and GraphQL component types from the `component` values of the path, never from field names; a field's `name` is only its API key and column name (CM-2, CM-4, ADR 0019).
 6. To keep a component table's data, change a field's `name` and its `component` value in separate migrations: one of them alone is a rename or a plain column diff, both at once is a drop plus a create (CM-5). Any other change that must keep data (a renamed field, a field moved to another component or content type) goes through a data step (CM-12).
+7. Correct stored values before removing an `enumeration` option: in cms-admin, or with a data step that maps them (CM-19).
 
 ## Must never
 
