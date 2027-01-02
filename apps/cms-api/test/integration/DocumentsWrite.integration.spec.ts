@@ -310,12 +310,6 @@ describe('document write API (T21; Postgres 17 via Testcontainers)', () => {
         expect(over.body).toMatchObject(refusedAt('values.body'));
       });
 
-      it('refuses a body over 1 MB before reading its values', async () => {
-        const res = await post('article', editor, { values: { meta: 'x'.repeat(1024 * 1024) } });
-        expect(res.status).toBe(413);
-        expect(res.body).toMatchObject({ errorCode: 'PAYLOAD_TOO_LARGE' });
-      });
-
       it('accepts text, string and json exactly at the cap', async () => {
         const note = await post('note', editor, { values: { text: wide(1_000) } });
         expect(note.status).toBe(201);

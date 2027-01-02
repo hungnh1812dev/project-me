@@ -8,6 +8,8 @@ import { PUBLIC_BODY_LIMIT_MOUNT_PATHS } from '../../src/App.setup';
 import { BODY_LIMITS } from '../../src/common/constants/Http.constants';
 import { HttpExceptionFilter } from '../../src/common/filters/HttpException.filter';
 import { sendContinueWhenBodyIsRead } from '../../src/common/middleware/ByteLimit.rules';
+import { DOCUMENT_BODY_LIMIT_MOUNT_PATHS } from '../../src/modules/documents';
+import { DOCUMENT_WRITE_LIMITS } from '../../src/modules/documents/domain/Documents.constants';
 import { dbEnvOf, devEnv } from '../fixtures/Env.fixture';
 import { startPostgres, type TestPostgres } from '../fixtures/Postgres.fixture';
 import { createTestApp } from '../fixtures/TestApp.fixture';
@@ -113,6 +115,20 @@ describe('request body limits (D28 point 2; Postgres 17 via Testcontainers)', ()
       expect(res.status).not.toBe(413);
     });
   });
+
+  // On a listening server: a per-request test server closes while an over-long body is still being sent.
+  describe.each(DOCUMENT_BODY_LIMIT_MOUNT_PATHS.map((path) => [`${path}/article`]))(
+    'a document write to %s',
+    (path) => {
+      it('is refused one byte over its own limit and read exactly at it', async () => {
+        const over = await send(path, jsonOf(DOCUMENT_WRITE_LIMITS.MAX_BODY_BYTES + 1));
+        expect(over.status).toBe(413);
+        expect(over.body).toMatchObject(TOO_LARGE);
+        const atLimit = await send(path, jsonOf(DOCUMENT_WRITE_LIMITS.MAX_BODY_BYTES));
+        expect(atLimit.status).not.toBe(413);
+      });
+    },
+  );
 
   it.each([
     ['an Authorization header', LOGIN, { authorization: 'Bearer not-a-token' }],
