@@ -1,3 +1,4 @@
+import { LeaveGuardProvider, useLeaveGuard } from '@components/layouts/LeaveGuard';
 import { API_ENDPOINTS } from '@config/Api.endpoints';
 import { EN_TEXT } from '@config/locales/en';
 import type { CurrentUser } from '@features/auth/session/store/Auth.slice';
@@ -12,7 +13,6 @@ import {
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { LeaveGuardProvider, useLeaveGuard } from './LeaveGuard';
 import { UserMenu } from './UserMenu';
 
 const { REFRESH, LOGOUT, ME } = API_ENDPOINTS.AUTH;

@@ -66,7 +66,8 @@ flows in `docs/flows/` whose `FLOW.md` names the module.
 | security-settings | `apps/cms-admin/src/views/security-settings` | `docs/modules/cms-admin/security-settings.md` | complete | [`two-factor-setup`](../flows/two-factor-setup/FLOW.md) | Two-factor setup and removal (`/settings/security`) |
 | set-password | `apps/cms-admin/src/views/set-password` | `docs/modules/cms-admin/set-password.md` | complete | [`password`](../flows/password/FLOW.md) | Invitation page (`/set-password`) |
 | status | `apps/cms-admin/src/views/status` | `docs/modules/cms-admin/views-status.md` | complete | [`content-editing`](../flows/content-editing/FLOW.md), [`security-audit`](../flows/security-audit/FLOW.md) | Admin home (`/`): sign-in security, document status, activity and service status |
-| components | `apps/cms-admin/src/components` | `docs/modules/cms-admin/components.md` | complete | [`account-profile`](../flows/account-profile/FLOW.md), [`schema-builder`](../flows/schema-builder/FLOW.md) | App shell, modal, confirm dialog, page states, pagination and focus and paging hooks |
+| components | `apps/cms-admin/src/components` | `docs/modules/cms-admin/components.md` | complete | - | Sign-in card, leave guard, modal, confirm dialog, page states, pagination and focus and paging hooks |
+| shell | `apps/cms-admin/src/app/shell` | `docs/modules/cms-admin/app-shell.md` | complete | [`account-profile`](../flows/account-profile/FLOW.md), [`schema-builder`](../flows/schema-builder/FLOW.md) | Signed-in app shell with the side menu, top bar, phone menu and user menu |
 
 ## web
 

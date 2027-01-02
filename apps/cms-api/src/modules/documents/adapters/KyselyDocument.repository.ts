@@ -9,9 +9,7 @@ import {
 } from '../../access/domain/field-access/FieldProjection.rules';
 import {
   CONTENT_DB_SCHEMA,
-  ContentDbProvider,
   ContentRegistry,
-  contentTrxOf,
   type ComponentTrees,
   type ContentDocument,
   type DocumentRef,
@@ -20,7 +18,9 @@ import {
   type RegisteredContentType,
   type ReplaceTreeInput,
 } from '../../content-engine';
+import { ContentDbProvider } from '../../content-engine/adapters/ContentDatabase.adapter';
 import { KyselyContentRepository } from '../../content-engine/adapters/KyselyContent.repository';
+import { contentTrxOf } from '../../content-engine/adapters/KyselyContentTransactionRunner.adapter';
 import {
   loadComponentTrees,
   type ContentDatabase,

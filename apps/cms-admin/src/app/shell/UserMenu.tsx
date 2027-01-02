@@ -9,12 +9,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@abyss/form-commons';
+import { useConfirmLeave, useGuardedLinkClick } from '@components/layouts/LeaveGuard';
 import { APP_ROUTES } from '@config/App.routes';
 import { COMMON_TEXT } from '@config/locales';
 import { useCurrentUser, useReviewerSession, useSession } from '@features/auth';
 import { Link } from 'react-router';
-
-import { useConfirmLeave, useGuardedLinkClick } from './LeaveGuard';
 
 const ACCOUNT_LINKS = [
   { path: APP_ROUTES.PROFILE, label: COMMON_TEXT.session.profileLink },

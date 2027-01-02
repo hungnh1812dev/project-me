@@ -13,6 +13,10 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 - BugFixed(cms-api): rows that tie in a sorted document list follow the default order, last updated first (CE-20) - branch: fixed/doc-review-defects
 - BugFixed(cms-api,web): a published row keeps the creation time of its document, and two projects with the same `sortOrder` show the older one first (AM-4); a row published before this release takes its real creation time at the next publish - branch: fixed/doc-review-defects
 - Chore(root): js-yaml 3.15.3 and 4.3.3 in the lockfile, for GHSA-2xrw-5p2q-h55j (development and test tools only) - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): the change password page is one centred card with the app icon and a full-width button, like the sign-in pages - branch: fixed/doc-review-defects
+- Chore(cms-admin): the app shell moved to `app/shell`, and `components/` may no longer import a feature - branch: fixed/doc-review-defects
+- Chore(web): the theme button moved next to the site header, and a feature may no longer import `components/` - branch: fixed/doc-review-defects
+- Chore(cms-api): module facades export no adapter except the four the CLIs build by hand, checked by a new architecture test - branch: fixed/doc-review-defects
 - BugFixed(cms-admin): the audit log page filters by actor type and by one reviewer session (SA-3) - branch: fixed/doc-review-defects
 - BugFixed(cms-admin): the document header keeps the name and the actions on one row on a phone and has its blur (CE-18); a toast fades out in 200 ms (ADM-8) - branch: fixed/doc-review-defects
 - BugFixed(cms-admin): the nginx health routes write no access log line - branch: fixed/doc-review-defects

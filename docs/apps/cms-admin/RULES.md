@@ -9,7 +9,7 @@ Part of the [project spec](../../../SPEC.md). App `cms-admin`: [SPEC.md](SPEC.md
 
 ## Layers and feature order
 
-- **cms-admin layers** (higher imports lower, never the reverse): `main.tsx` → `app/` (composition root: store, providers, shell, routes) → `views/` (pages, which import no other view) → `features/*` → `components/`, `lib/` → `config/`. `lib/` and `components/` import no feature and no `app/`; features import no `app/`. Only `app/` reads `views/` (through `views/Views.registry`) and imports `features/auth/AuthWiring.setup.ts`. **Not implemented** in `components/layouts/` (the app shell), which imports `features/auth`, `features/access` and `features/reviewer`.
+- **cms-admin layers** (higher imports lower, never the reverse): `main.tsx` → `app/` (composition root: store, providers, shell, routes) → `views/` (pages, which import no other view) → `features/*` → `components/`, `lib/` → `config/`. `lib/` and `components/` import no feature and no `app/`; features import no `app/`. Only `app/` reads `views/` (through `views/Views.registry`) and imports `features/auth/AuthWiring.setup.ts`.
 
 - **cms-admin feature order** (a feature imports only features to its left, via their `index.ts`): `auth` < `security` < `content-types` < `access` < `media` < `content`, `reviewer`, `backups`. `status` imports no other feature. `audit-logs` is outside the lint tiers and imports `access`. `content-types` owns the `ContentType` / `ContentTypeField` model and `getContentTypes`, read by `access`, `media` and `content`.
 

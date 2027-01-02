@@ -22,7 +22,7 @@ Route `/settings/password`.
 
 ## Behaviour
 
-Asks for the current password and the new one twice. The server ends every session after success, and the page expires its own session so the user signs in again.
+One Auth Card in the app shell. Asks for the current password and the new one twice. The server ends every session after success, and the page expires its own session so the user signs in again.
 
 ## Technologies
 

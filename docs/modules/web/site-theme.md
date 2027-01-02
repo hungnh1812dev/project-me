@@ -18,7 +18,7 @@ Let the visitor choose the theme.
 
 ## Entry points
 
-`ThemeButton`, `useSiteTheme` and the boot script.
+`useSiteTheme` and the boot script. The button is `ThemeButton.tsx` in `components/layouts/header/`.
 
 ## Behaviour
 
@@ -35,15 +35,14 @@ Let the visitor choose the theme.
 <!-- prettier-ignore-start -->
 
 ```
-site-theme/ (3 files)
+site-theme/ (2 files)
 ```
 
-Tests: 3 files (not listed).
+Tests: 2 files (not listed).
 
 | File | Description |
 |---|---|
 | `SiteTheme.rules.ts` | Rules and boot script |
-| `ThemeButton.tsx` | Toggle |
 | `useSiteTheme.ts` | Hook |
 
 <!-- prettier-ignore-end -->

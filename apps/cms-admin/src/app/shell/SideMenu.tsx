@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import { Button, CONTROL_FOCUS_RING_ONLY_CLASSES } from '@abyss/form-commons';
+import { useGuardedLinkClick } from '@components/layouts/LeaveGuard';
 import { APP_ICON_PATHS, APP_ROUTES } from '@config/App.routes';
 import { COMMON_TEXT } from '@config/locales';
 import {
@@ -14,7 +15,6 @@ import { useCallerAccess } from '@features/access/useCallerAccess';
 import { ChevronDown, type LucideIcon } from 'lucide-react';
 import { Link, matchPath, NavLink, useLocation } from 'react-router';
 
-import { useGuardedLinkClick } from './LeaveGuard';
 import { useNavGroupOpenState } from './useNavGroupOpenState';
 
 const SKELETON_ROW_COUNT = 3;

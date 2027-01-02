@@ -1,3 +1,4 @@
+import { LeaveGuardProvider, useLeaveGuard } from '@components/layouts/LeaveGuard';
 import { API_ENDPOINTS } from '@config/Api.endpoints';
 import { APP_ICON_PATHS } from '@config/App.routes';
 import { COMMON_TEXT } from '@config/locales';
@@ -18,7 +19,6 @@ import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
 
-import { LeaveGuardProvider, useLeaveGuard } from './LeaveGuard';
 import { SideMenu } from './SideMenu';
 
 const { REFRESH, ME } = API_ENDPOINTS.AUTH;

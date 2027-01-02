@@ -251,13 +251,3 @@ export interface MediaReferenceChecker {
    */
   isReferenced(mediaId: number, unit?: UnitOfWork): Promise<boolean>;
 }
-
-/**
- * A module that holds media ids of its own (an account's avatar) registers one
- * so a file it holds counts as in use for delete and purge, without media
- * reading that module's tables.
- */
-export interface MediaReferenceSource {
-  /** True when the module still holds the file. With a `unit` it reads inside that transaction. */
-  isReferenced(mediaId: number, unit?: UnitOfWork): Promise<boolean>;
-}

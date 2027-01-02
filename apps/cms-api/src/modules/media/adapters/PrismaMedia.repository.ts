@@ -5,7 +5,7 @@ import { PrismaService } from '../../../infrastructure/database/Prisma.service';
 import { prismaTxOf } from '../../../infrastructure/database/PrismaTransactionRunner.adapter';
 import type { UnitOfWork } from '../../../infrastructure/database/TransactionRunner.port';
 import type { RowCondition } from '../../access';
-import { ContentDbProvider } from '../../content-engine';
+import { ContentDbProvider } from '../../content-engine/adapters/ContentDatabase.adapter';
 import type {
   EmbeddableFile,
   LiveMediaFile,

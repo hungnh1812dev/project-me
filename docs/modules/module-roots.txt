@@ -8,6 +8,7 @@ cms-api apps/cms-api/src/contract
 cms-admin apps/cms-admin/src/features/*
 cms-admin apps/cms-admin/src/views/*
 cms-admin apps/cms-admin/src/components
+cms-admin apps/cms-admin/src/app/shell
 web apps/web/src/features/*
 web apps/web/src/views/*
 form-commons packages/form-commons/src/components/*

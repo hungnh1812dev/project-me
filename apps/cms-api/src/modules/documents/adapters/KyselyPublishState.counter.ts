@@ -1,11 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { sql, type SqlBool } from 'kysely';
 
-import {
-  CONTENT_DB_SCHEMA,
-  ContentDbProvider,
-  type RegisteredContentType,
-} from '../../content-engine';
+import { CONTENT_DB_SCHEMA, type RegisteredContentType } from '../../content-engine';
+import { ContentDbProvider } from '../../content-engine/adapters/ContentDatabase.adapter';
 import type { PublishStateCounter, PublishStateCounts } from '../application/DocumentStats.service';
 import { PUBLISH_STATES, type PublishState } from '../domain/Documents.constants';
 import { publishStateSql } from './DocumentFilterSql.adapter';
