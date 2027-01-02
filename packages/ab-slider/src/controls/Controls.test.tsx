@@ -178,6 +178,24 @@ describe('useAutoplay', () => {
     expect(hoverOff.slideNext).toHaveBeenCalledTimes(1);
   });
 
+  it('pause() keeps the remaining time, and play() runs it once (AS-33)', () => {
+    const fake = makeFakeSlider();
+    const { result } = renderAutoplay(fake);
+    advance(INTERVAL_MS - 500);
+    act(() => result.current.pause());
+    advance(INTERVAL_MS * 2);
+    expect(fake.slideNext).not.toHaveBeenCalled();
+    act(() => result.current.play());
+    advance(499);
+    expect(fake.slideNext).not.toHaveBeenCalled();
+    advance(1);
+    expect(fake.slideNext).toHaveBeenCalledTimes(1);
+    advance(INTERVAL_MS - 1);
+    expect(fake.slideNext).toHaveBeenCalledTimes(1);
+    advance(1);
+    expect(fake.slideNext).toHaveBeenCalledTimes(2);
+  });
+
   it('pauses on focus when asked, and toggle and pause stop it', () => {
     const fake = makeFakeSlider();
     const { result } = renderAutoplay(fake, { pauseOnFocus: true });
@@ -312,6 +330,14 @@ describe('SliderCounter', () => {
     expect(screen.getByRole('button', { name: 'Next slide' })).toBeDisabled();
   });
 
+  it('hides while the slider is inactive', () => {
+    const fake = makeFakeSlider();
+    render(<SliderCounter slider={fake.slider} />);
+    fake.setState({ isActive: false });
+    act(() => fake.emit('activeChange', { isActive: false }));
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
   it('never disables a button in loop mode', () => {
     const fake = makeFakeSlider(true);
     fake.setState({ isAtStart: true, isAtEnd: true });
@@ -403,6 +429,16 @@ describe('SliderProgressRings', () => {
     expect(fake.slideNext).not.toHaveBeenCalled();
     advance(1);
     expect(fake.slideNext).toHaveBeenCalledTimes(1);
+  });
+
+  it('never moves the slider under reduced motion; a ring still goes to its position (AS-15)', () => {
+    stubReducedMotion(true);
+    const fake = makeFakeSlider();
+    render(<SliderProgressRings slider={fake.slider} intervalS={INTERVAL_S} />);
+    advance(INTERVAL_MS * 3);
+    expect(fake.slideNext).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole('button')[2] as HTMLElement);
+    expect(fake.slideTo).toHaveBeenCalledWith(2);
   });
 
   it('hover pauses and resumes resumeDelayMs after it ends, with the exact remainder', () => {

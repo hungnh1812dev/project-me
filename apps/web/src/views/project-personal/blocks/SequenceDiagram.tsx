@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { z } from 'zod';
 
 import { DrawSteps } from '@/components/motion/DrawSteps';
+import { PERSONAL_BLOCK_TEXT } from '@/config/fallback/LastResort.constants';
 
 const MIN_LANES = 2;
 const MAX_LANES = 4;
@@ -74,7 +75,7 @@ export function SequenceDiagram({ data }: { data: SequenceData }) {
           >
             <p className="text-muted-foreground text-xs break-words">
               {message.from} <span aria-hidden="true">→</span>
-              <span className="sr-only">to</span> {message.to}
+              <span className="sr-only">{PERSONAL_BLOCK_TEXT.messageTo}</span> {message.to}
             </p>
             <p className="text-sm leading-relaxed break-words">{message.text}</p>
           </li>

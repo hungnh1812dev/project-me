@@ -162,6 +162,7 @@ export interface SelectedWorkView {
 
 export interface MoreProjectsView {
   title: string | null;
+  /** Empty with two projects or fewer: only the list link shows then. */
   projects: PageAboutMeProject[];
   previousLabel: string | null;
   nextLabel: string | null;
@@ -220,7 +221,7 @@ export function selectedWorkOf(
   };
 }
 
-/** The projects after Selected work, or `null` with two or fewer shown; the list link needs a published list page (AM-4, AM-9). */
+/** The projects after Selected work and the link to the list, which needs a published list page; `null` with neither (AM-4, AM-9). */
 export function moreProjectsOf(
   content: PageAboutMeContent,
   projects: readonly PageAboutMeProject[],
@@ -228,17 +229,18 @@ export function moreProjectsOf(
   isListPublished: boolean,
 ): MoreProjectsView | null {
   const more = projects.slice(SELECTED_WORK_COUNT);
-  if (more.length === 0) return null;
+  const allProjects =
+    projects.length > 0 && isListPublished && hasText(content.allProjectsButton)
+      ? { label: content.allProjectsButton, total: total ?? projects.length }
+      : null;
+  if (more.length === 0 && allProjects === null) return null;
   const { labels } = content;
   return {
     title: hasText(content.moreProjectsTitle) ? content.moreProjectsTitle : null,
     projects: more,
     previousLabel: hasText(labels?.previousCard) ? labels.previousCard : null,
     nextLabel: hasText(labels?.nextCard) ? labels.nextCard : null,
-    allProjects:
-      isListPublished && hasText(content.allProjectsButton)
-        ? { label: content.allProjectsButton, total: total ?? projects.length }
-        : null,
+    allProjects,
   };
 }
 

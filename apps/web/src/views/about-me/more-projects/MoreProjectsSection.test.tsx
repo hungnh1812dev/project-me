@@ -58,6 +58,14 @@ describe('MoreProjectsSection', () => {
     expect(link).toHaveAttribute('href', '/about-me/projects');
   });
 
+  it('shows only the list link when no project is left for the slider', () => {
+    render(<MoreProjectsSection moreProjects={{ ...VIEW, projects: [] }} />);
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(screen.getByRole('link', { name: /All projects/ })).toBeInTheDocument();
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
   it('leaves the list link and the title out without their text', () => {
     render(<MoreProjectsSection moreProjects={{ ...VIEW, title: null, allProjects: null }} />);
     expect(screen.queryByRole('link', { name: /All projects/ })).toBeNull();

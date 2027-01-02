@@ -79,7 +79,7 @@ New requirements of this flow have ids `AM-<n>`.
 - **AM-4 Projects.** The first section after the hero, in two parts by `sortOrder`:
   - _Selected work_: the first two projects, each a large screenshot with name, summary, `challenge`, role and technologies beside it (below it under `lg`). They carry the page, so the owner puts the best work first.
   - _More projects_: a slider with the next ten at most (user 2026-12-29), one card per project with cover, name and summary. With two projects or fewer this part is left out.
-  - Under them a link leads to `/about-me/projects` and says how many projects there are; it is left out while `page-projects` is not published or `allProjectsButton` is empty. Not implemented with two projects or fewer: the link is part of More projects and is left out with it.
+  - Under them a link leads to `/about-me/projects` and says how many projects there are; it is left out while `page-projects` is not published or `allProjectsButton` is empty. It shows with two projects or fewer too.
   - A project is one link to its page, the whole card or row: it opens in a new tab with the usual keys, and a drag never opens it.
   - The slider is `@abyss/ab-slider`. It moves by drag, swipe, wheel or trackpad, the previous and next buttons and the keyboard; it does not play by itself or loop. A button is disabled at its end, and the position names the cards in view, as `1-3 / 10`.
   - Three cards fit from `lg`, two from `md`, one below, and the next one always shows at the edge.
