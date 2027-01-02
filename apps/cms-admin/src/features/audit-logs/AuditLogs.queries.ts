@@ -8,6 +8,7 @@ import { useCallerAccess } from '../access';
 import {
   AUDIT_LOGS_PAGE_SIZE,
   type ActivityStatsDays,
+  type AuditActorType,
   type AuditLogListParams,
   type PurgeAuditLogsInput,
   type SignInStatsRange,
@@ -25,7 +26,9 @@ export interface AuditLogFilter {
   from: string;
   to: string;
   action: string;
+  actorType: AuditActorType | '';
   reviewerOnly: boolean;
+  reviewerSessionId: string;
   origin: string;
   authMethod: string;
   failuresOnly: boolean;
@@ -39,7 +42,9 @@ export const EMPTY_AUDIT_LOG_FILTER: AuditLogFilter = {
   from: '',
   to: '',
   action: '',
+  actorType: '',
   reviewerOnly: false,
+  reviewerSessionId: '',
   origin: '',
   authMethod: '',
   failuresOnly: false,
@@ -75,7 +80,9 @@ export function auditLogParamsOf(filter: AuditLogFilter, pageSize: number): Audi
     ...(from === undefined ? {} : { from }),
     ...(to === undefined ? {} : { to }),
     ...(filter.action === '' ? {} : { action: filter.action }),
+    ...(filter.actorType === '' ? {} : { actorType: filter.actorType }),
     ...(filter.reviewerOnly ? { reviewerOnly: true as const } : {}),
+    ...(filter.reviewerSessionId === '' ? {} : { reviewerSessionId: filter.reviewerSessionId }),
     ...(filter.origin === '' ? {} : { origin: filter.origin }),
     ...(filter.authMethod === '' ? {} : { authMethod: filter.authMethod }),
     ...(filter.failuresOnly ? { failuresOnly: true as const } : {}),

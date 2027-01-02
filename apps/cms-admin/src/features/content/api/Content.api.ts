@@ -284,10 +284,6 @@ export function createContentApi(client: AxiosInstance) {
       return data;
     },
 
-    deleteSingle: async (slug: string): Promise<void> => {
-      await client.delete(SINGLE.BY_SLUG(slug));
-    },
-
     publishSingle: async (slug: string, expectedVersion: number): Promise<WrittenRef> => {
       const { data } = await client.post<WrittenRef>(SINGLE.PUBLISH(slug), {
         [EXPECTED_VERSION_KEY]: expectedVersion,

@@ -1,8 +1,11 @@
 import { useId, useState } from 'react';
 import { Button, DateTimePicker, Input, Label, NativeSelect, Switch } from '@abyss/form-commons';
 import {
+  AUDIT_ACTOR_TYPES,
   AUDIT_IP_HASH_PATTERN,
   AUDIT_REQUEST_ID_PATTERN,
+  AUDIT_REVIEWER_SESSION_ID_PATTERN,
+  type AuditActorType,
 } from '@features/audit-logs/AuditLogs.api';
 import {
   EMPTY_AUDIT_LOG_FILTER,
@@ -18,7 +21,9 @@ const QUERY_KEYS = {
   from: 'from',
   to: 'to',
   action: 'action',
+  actorType: 'actor',
   reviewerOnly: 'reviewer',
+  reviewerSessionId: 'session',
   origin: 'origin',
   authMethod: 'method',
   failuresOnly: 'failures',
@@ -38,6 +43,9 @@ export interface KnownFilterValues {
 const knownOrEmpty = (value: string | null, known: readonly string[]) =>
   value !== null && known.includes(value) ? value : '';
 
+const actorTypeOrEmpty = (value: string | null): AuditActorType | '' =>
+  AUDIT_ACTOR_TYPES.find((type) => type === value) ?? '';
+
 const matchingOrEmpty = (value: string | null, pattern: RegExp) =>
   value !== null && pattern.test(value) ? value : '';
 
@@ -48,7 +56,12 @@ export function readFilter(params: URLSearchParams, known: KnownFilterValues): A
     from: params.get(QUERY_KEYS.from) ?? '',
     to: params.get(QUERY_KEYS.to) ?? '',
     action: knownOrEmpty(params.get(QUERY_KEYS.action), known.actions),
+    actorType: actorTypeOrEmpty(params.get(QUERY_KEYS.actorType)),
     reviewerOnly: params.get(QUERY_KEYS.reviewerOnly) === SWITCH_ON,
+    reviewerSessionId: matchingOrEmpty(
+      params.get(QUERY_KEYS.reviewerSessionId),
+      AUDIT_REVIEWER_SESSION_ID_PATTERN,
+    ),
     origin: knownOrEmpty(params.get(QUERY_KEYS.origin), known.origins),
     authMethod: knownOrEmpty(params.get(QUERY_KEYS.authMethod), known.methods),
     failuresOnly: params.get(QUERY_KEYS.failuresOnly) === SWITCH_ON,
@@ -65,7 +78,11 @@ export function writeFilter(filter: AuditLogFilter): URLSearchParams {
   if (filter.from !== '') params.set(QUERY_KEYS.from, filter.from);
   if (filter.to !== '') params.set(QUERY_KEYS.to, filter.to);
   if (filter.action !== '') params.set(QUERY_KEYS.action, filter.action);
+  if (filter.actorType !== '') params.set(QUERY_KEYS.actorType, filter.actorType);
   if (filter.reviewerOnly) params.set(QUERY_KEYS.reviewerOnly, SWITCH_ON);
+  if (filter.reviewerSessionId !== '') {
+    params.set(QUERY_KEYS.reviewerSessionId, filter.reviewerSessionId);
+  }
   if (filter.origin !== '') params.set(QUERY_KEYS.origin, filter.origin);
   if (filter.authMethod !== '') params.set(QUERY_KEYS.authMethod, filter.authMethod);
   if (filter.failuresOnly) params.set(QUERY_KEYS.failuresOnly, SWITCH_ON);
@@ -200,6 +217,21 @@ export function AuditLogFilters({
         </NativeSelect>
       </label>
       <label className="grid min-w-40 gap-1 text-sm font-medium">
+        {labels.actorType}
+        <NativeSelect
+          name="actorType"
+          value={filter.actorType}
+          onChange={(event) => onChange({ actorType: actorTypeOrEmpty(event.target.value) })}
+        >
+          <option value="">{labels.anyActorType}</option>
+          {AUDIT_ACTOR_TYPES.map((type) => (
+            <option key={type} value={type}>
+              {copy.actorTypes[type]}
+            </option>
+          ))}
+        </NativeSelect>
+      </label>
+      <label className="grid min-w-40 gap-1 text-sm font-medium">
         {labels.origin}
         <NativeSelect
           name="origin"
@@ -244,6 +276,14 @@ export function AuditLogFilters({
         pattern={AUDIT_IP_HASH_PATTERN}
         value={filter.ipHash}
         onCommit={(ipHash) => onChange({ ipHash })}
+      />
+      <ExactTextFilter
+        label={labels.reviewerSession}
+        hint={labels.reviewerSessionHint}
+        invalidText={labels.reviewerSessionInvalid}
+        pattern={AUDIT_REVIEWER_SESSION_ID_PATTERN}
+        value={filter.reviewerSessionId}
+        onCommit={(reviewerSessionId) => onChange({ reviewerSessionId })}
       />
       <div className="flex items-center gap-2 pb-2">
         <Switch

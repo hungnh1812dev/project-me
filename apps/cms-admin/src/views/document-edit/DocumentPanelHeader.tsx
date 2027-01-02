@@ -44,7 +44,7 @@ export function DocumentPanelHeader({
   actions,
 }: {
   title: ReactNode;
-  /** Publish state shown right after the name; never cut. */
+  /** Publish state shown right after the name, or under it on a phone; never cut. */
   badge?: ReactNode;
   actions?: ReactNode;
 }) {
@@ -52,12 +52,12 @@ export function DocumentPanelHeader({
   return (
     <div
       ref={headerRef}
-      className="sticky top-(--top-bar-height) z-10 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-surface border border-border bg-card px-4 py-3 shadow-card sm:px-6 forced-colors:border"
+      className="sticky top-(--top-bar-height) z-10 flex min-w-0 items-center justify-between gap-3 rounded-surface border border-border bg-card/90 px-4 py-3 shadow-card backdrop-blur-md sm:px-6 forced-colors:border"
     >
-      <div className="flex min-w-0 flex-1 basis-48 items-center gap-3">
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3">
         <h1
           tabIndex={-1}
-          className="m-0 min-w-0 truncate text-xl leading-6.5 font-medium text-foreground outline-none"
+          className="m-0 max-w-full min-w-0 truncate text-xl leading-6.5 font-medium text-foreground outline-none"
         >
           {title}
         </h1>

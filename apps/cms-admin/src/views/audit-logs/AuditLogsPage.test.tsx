@@ -124,7 +124,8 @@ describe('AuditLogsPage', () => {
     [{ type: 'system' }, copy.actor.system],
   ] as [AuditLogRow['actor'], string][])('names the actor %j', async (actor, text) => {
     await open(TEST_USER, () => pageOf([row({ actor })]));
-    expect(await screen.findByText(text)).toBeVisible();
+    const table = await screen.findByRole('table');
+    expect(await within(table).findByText(text)).toBeVisible();
   });
 
   it('asks for the newest page of 10 with no filter', async () => {
@@ -161,6 +162,39 @@ describe('AuditLogsPage', () => {
     await screen.findByRole('table');
     await userEvent.click(screen.getByRole('switch', { name: copy.filters.reviewerOnly }));
     await waitFor(() => expect(lastParams(api)).toMatchObject({ reviewerOnly: true }));
+  });
+
+  it('filters by actor type and by one reviewer session, and refuses a malformed id', async () => {
+    const { api } = await open(TEST_USER);
+    await screen.findByRole('table');
+    await userEvent.selectOptions(
+      screen.getByRole('combobox', { name: copy.filters.actorType }),
+      copy.actorTypes.api_token,
+    );
+    await waitFor(() => expect(lastParams(api)).toMatchObject({ actorType: 'api_token' }));
+    const input = screen.getByRole('textbox', { name: copy.filters.reviewerSession });
+    await userEvent.type(input, 'not an id{Enter}');
+    expect(screen.getByText(copy.filters.reviewerSessionInvalid)).toBeVisible();
+    expect(lastParams(api)).not.toHaveProperty('reviewerSessionId');
+    await userEvent.clear(input);
+    await userEvent.type(input, 'c0ffee00-1111{Enter}');
+    await waitFor(() =>
+      expect(lastParams(api)).toMatchObject({ reviewerSessionId: 'c0ffee00-1111' }),
+    );
+  });
+
+  it('keeps the actor type and the session from the URL, and drops an unknown actor type', async () => {
+    const { api } = await open(
+      TEST_USER,
+      undefined,
+      `${APP_ROUTES.AUDIT_LOGS}?actor=robot&session=c0ffee00-1111`,
+    );
+    await screen.findByRole('table');
+    expect(lastParams(api)).toEqual({
+      page: 1,
+      pageSize: 10,
+      reviewerSessionId: 'c0ffee00-1111',
+    });
   });
 
   it('filters by origin and method with selects', async () => {

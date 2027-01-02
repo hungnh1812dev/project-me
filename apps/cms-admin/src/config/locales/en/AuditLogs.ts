@@ -31,6 +31,17 @@ export const AUDIT_LOGS_COPY = {
     ipHash: 'IP hash',
     ipHashHint: 'Exact match, 64 hex characters',
     ipHashInvalid: 'Use 64 lower-case hex characters.',
+    actorType: 'Actor type',
+    anyActorType: 'Any actor type',
+    reviewerSession: 'Reviewer session ID',
+    reviewerSessionHint: 'Exact match, from the details of a reviewer event',
+    reviewerSessionInvalid: 'Use 1 to 100 letters, digits, dashes or underscores.',
+  },
+  /** Who did it, for the actor type filter. */
+  actorTypes: {
+    account: 'Account',
+    api_token: 'API token',
+    system: 'System',
   },
   columns: {
     time: 'Time',

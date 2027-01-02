@@ -154,8 +154,12 @@ function changedFiles() {
   }
   const git = (...a) =>
     execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
-  const files = BASE ? git('diff', '--name-only', BASE) : git('diff', '--name-only', 'HEAD');
-  return [...new Set([...files, ...git('ls-files', '--others', '--exclude-standard')])];
+  return [
+    ...new Set([
+      ...git('diff', '--name-only', 'HEAD'),
+      ...git('ls-files', '--others', '--exclude-standard'),
+    ]),
+  ];
 }
 
 // Text of a file at the base (or HEAD); null when it did not exist there.

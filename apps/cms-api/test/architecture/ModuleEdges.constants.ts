@@ -20,6 +20,7 @@ export const MODULE_NODES = [
   'backups',
   'audit-log-admin',
   'human-check',
+  'test-support',
 ] as const;
 
 export type ModuleNode = (typeof MODULE_NODES)[number];
@@ -48,6 +49,7 @@ export const ALLOWED_MODULE_EDGES: Record<ModuleNode, readonly ModuleNode[]> = {
   backups: ['platform', 'access-core', 'identity', 'security-audit'],
   'audit-log-admin': ['platform', 'access-core', 'identity', 'security-audit'],
   'human-check': ['platform'],
+  'test-support': ['platform', 'access-core', 'identity', 'security-audit', 'documents'],
 };
 
 /**

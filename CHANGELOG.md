@@ -12,6 +12,10 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 - BugFixed(cms-admin): an `integer` field with `unsigned` shows an error on a negative number, and a required `enumeration` offers no empty choice once it has a value (CE-2); `GET /content-types` reports `required` and `unsigned` for this - branch: fixed/doc-review-defects
 - BugFixed(cms-api): rows that tie in a sorted document list follow the default order, last updated first (CE-20) - branch: fixed/doc-review-defects
 - BugFixed(cms-api,web): a published row keeps the creation time of its document, and two projects with the same `sortOrder` show the older one first (AM-4); a row published before this release takes its real creation time at the next publish - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): the audit log page filters by actor type and by one reviewer session (SA-3) - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): the document header keeps the name and the actions on one row on a phone and has its blur (CE-18); a toast fades out in 200 ms (ADM-8) - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): the nginx health routes write no access log line - branch: fixed/doc-review-defects
+- BugFixed(web): every unknown path under `/cv` carries the robots meta tag of the CV pages (PS-5) - branch: fixed/doc-review-defects
 - BugFixed(web): the link to all projects on `/about-me` shows with two projects or fewer too (AM-4) - branch: fixed/doc-review-defects
 - BugFixed(ab-slider): the progress rings do not advance the slider under reduced motion (AS-15), `pause()` and `toggle()` keep the remaining time (AS-33), and the counter is hidden while the slider is inactive (AS-31) - branch: fixed/doc-review-defects
 - BugFixed(cms-api): a document write refuses more than 200 component items, a definition more than 200 fields in one list, and a permission or token scope a name over 300 characters (D28) - branch: fixed/doc-review-defects
