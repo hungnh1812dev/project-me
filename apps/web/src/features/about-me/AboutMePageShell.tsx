@@ -24,13 +24,24 @@ export function SkipToContent({ text }: { text: string }) {
   );
 }
 
+let hasOpenedPage = false;
+
+/** Whether the browser itself loaded this page: the first page opened, at the address the document was loaded from. */
+function isDocumentLoad(pathname: string): boolean {
+  if (hasOpenedPage) return false;
+  hasOpenedPage = true;
+  const [navigation] = performance.getEntriesByType('navigation');
+  return navigation === undefined || new URL(navigation.name).pathname === pathname;
+}
+
 /**
  * Runs the smooth page scroll while one of the four pages is open and moves the focus to the start of the
- * page it moves to (AM-17, AM-18). The first load keeps the focus, so the skip link stays the first Tab stop.
+ * page it moves to (AM-17, AM-18). The first load keeps the focus, so the skip link stays the first Tab stop;
+ * coming from another section of the site is not a first load.
  */
 export function AboutMePageScroll(): null {
   const pathname = usePathname();
-  const openedPathRef = useRef(pathname);
+  const openedPathRef = useRef<string | null>(null);
 
   useEffect(() => {
     void startPageScroll();
@@ -38,8 +49,9 @@ export function AboutMePageScroll(): null {
   }, []);
 
   useEffect(() => {
-    if (openedPathRef.current === pathname) return;
+    const previousPath = openedPathRef.current;
     openedPathRef.current = pathname;
+    if (previousPath === pathname || (previousPath === null && isDocumentLoad(pathname))) return;
     focusWithoutScroll(document.getElementById(PAGE_MAIN_ID));
   }, [pathname]);
 

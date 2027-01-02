@@ -1,5 +1,5 @@
 import { HttpStatus } from '@nestjs/common';
-import type { NextFunction, Request, Response } from 'express';
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
 import { API_PREFIX } from '../../../common/constants/Api.constants';
 import { ERROR_CODES } from '../../../common/constants/Error.constants';
@@ -8,14 +8,25 @@ import {
   createByteCounter,
   declaresBodyOver,
 } from '../../../common/middleware/ByteLimit.rules';
+import { createJsonParser } from '../../../common/middleware/JsonBodyParser.middleware';
 import type { RequestWithId } from '../../../common/middleware/RequestId.middleware';
-import { BULK_LIMITS, BULK_MESSAGES } from '../domain/Documents.constants';
+import { BULK_LIMITS, BULK_MESSAGES, DOCUMENT_WRITE_LIMITS } from '../domain/Documents.constants';
 import { DOCUMENTS_ROUTES } from './DocumentsHttp.constants';
 
 /** Where `App.setup.ts` mounts the limit: before Nest's JSON parser, so never via `configure(consumer)`. */
 export const BULK_BODY_LIMIT_MOUNT_PATHS = [
   `/${API_PREFIX}/${DOCUMENTS_ROUTES.COLLECTION_ROOT}/${DOCUMENTS_ROUTES.BULK_PREFIX}`,
 ];
+
+/** Routes of one document, whose write may carry a `richtext` at its cap; mounted after the bulk limit, which reads its own bodies. */
+export const DOCUMENT_BODY_LIMIT_MOUNT_PATHS = [
+  `/${API_PREFIX}/${DOCUMENTS_ROUTES.COLLECTION_ROOT}`,
+  `/${API_PREFIX}/${DOCUMENTS_ROUTES.SINGLE_ROOT}`,
+];
+
+export const documentBodyParser: RequestHandler = createJsonParser(
+  DOCUMENT_WRITE_LIMITS.MAX_BODY_BYTES,
+);
 
 function reject(
   req: RequestWithId,
@@ -37,7 +48,7 @@ function reject(
 /**
  * Reads the JSON body of `POST /documents/collection/:slug/bulk/*` up to
  * `BULK_LIMITS.MAX_BODY_BYTES` (1 MB, SPEC §6), ahead of Nest's global parser
- * (100 KB). Once the stream is consumed that parser skips the request. A
+ * (100 KB) and the document write parser. Once the stream is consumed that parser skips the request. A
  * declared `Content-Length` over the limit is refused without reading; a
  * chunked body is counted as it arrives. Mount it on the bulk prefix.
  */

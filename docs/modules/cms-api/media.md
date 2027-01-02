@@ -96,7 +96,7 @@ NestJS, busboy, `file-type`, sharp, Prisma, `@aws-sdk/client-s3`, Cloudinary SDK
 ```
 media/ (2 files)
   adapters/ (8 files)
-  application/ (7 files)
+  application/ (8 files)
   domain/ (7 files)
   http/ (2 files)
   jobs/ (1 file)
@@ -120,6 +120,7 @@ Tests: 16 files (not listed).
 | `application/Media.port.ts` | Ports for repository, storage, upload processor and reference checker |
 | `application/MediaImages.service.ts` | Live image lookup for other modules |
 | `application/MediaLibrary.service.ts` | List, alt update, delete, public file open, row conditions |
+| `application/MediaReferenceSources.service.ts` | Other places that can hold a file, registered at start-up |
 | `application/PurgeDeletedMedia.service.ts` | Delayed removal of deleted files |
 | `application/ReplaceMediaFile.service.ts` | Replace the content of a file |
 | `application/UploadMedia.service.ts` | Upload use case |

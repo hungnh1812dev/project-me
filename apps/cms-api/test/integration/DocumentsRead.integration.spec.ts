@@ -483,6 +483,34 @@ describe('document read API (T20; Postgres 17 via Testcontainers)', () => {
       ]);
     });
 
+    it('orders ties by the default order, last updated first (CE-20)', async () => {
+      const setUpdatedAt = (updatedAt: Date) =>
+        content
+          .withSchema('content')
+          .updateTable('article')
+          .set({ updated_at: updatedAt })
+          .where('document_id', '=', ids.gamma)
+          .returning('updated_at')
+          .execute();
+      const [before] = await content
+        .withSchema('content')
+        .selectFrom('article')
+        .select('updated_at')
+        .where('document_id', '=', ids.gamma)
+        .execute();
+      await setUpdatedAt(new Date(Date.now() + 60_000));
+      try {
+        expect(titles(await list('?sort=-featured'))).toEqual([
+          'Gamma',
+          'Alpha',
+          'Beta 100% real',
+          'Delta',
+        ]);
+      } finally {
+        await setUpdatedAt(before?.updated_at as Date);
+      }
+    });
+
     it.each([
       '?page=0',
       '?pageSize=101',

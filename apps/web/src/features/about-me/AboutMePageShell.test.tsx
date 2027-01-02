@@ -59,13 +59,24 @@ describe('AboutMePageScroll', () => {
     expect(pageScroll.stop).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the focus on the first load and moves it to main on a new page', () => {
+  it('keeps the focus on the first load and moves it to main on a new page', async () => {
+    // A fresh module: nothing was opened in this visit yet.
+    vi.resetModules();
+    const { AboutMePageScroll } = await import('./AboutMePageShell');
     const main = addMain();
     const { rerender } = render(<AboutMePageScroll />);
     expect(document.activeElement).not.toBe(main);
 
     pathname.current = '/about-me/projects';
     rerender(<AboutMePageScroll />);
+    expect(document.activeElement).toBe(main);
+  });
+
+  it('moves the focus to main when coming from another section of the site', () => {
+    const main = addMain();
+    render(<AboutMePageScroll />).unmount();
+    // The browser loaded one page already, so this mount is a move inside the site.
+    render(<AboutMePageScroll />);
     expect(document.activeElement).toBe(main);
   });
 });

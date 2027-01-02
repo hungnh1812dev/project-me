@@ -16,7 +16,7 @@ export const PAGE_PROJECTS_QUERY = `query PageProjects {
     backLabel
     ${PAGE_METADATA_SELECTION}
   }
-  pageProjectList(pageSize: ${PAGE_PROJECTS_PAGE_SIZE}, sort: [{ field: sortOrder, direction: ASC }]) {
+  pageProjectList(pageSize: ${PAGE_PROJECTS_PAGE_SIZE}, sort: [{ field: sortOrder, direction: ASC }, { field: createdAt, direction: ASC }]) {
     data {
       documentId
       name

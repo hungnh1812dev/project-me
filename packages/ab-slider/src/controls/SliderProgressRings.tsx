@@ -1,6 +1,12 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 
-import { DEFAULT_LABELS, fillLabel, type Labels, type Slider } from '../engine';
+import {
+  DEFAULT_LABELS,
+  fillLabel,
+  prefersReducedMotion,
+  type Labels,
+  type Slider,
+} from '../engine';
 import { useSliderState } from '../react';
 import {
   createAutoplayTimer,
@@ -32,7 +38,7 @@ export interface SliderProgressRingsProps {
   className?: string;
 }
 
-/** One ring per position; the selected one fills over `intervalS` on the shared autoplay timer, then the slider moves next (AS-32). */
+/** One ring per position; the selected one fills over `intervalS` on the shared autoplay timer, then the slider moves next (AS-32). Under reduced motion they only show and choose the position (AS-15). */
 export function SliderProgressRings({
   slider,
   radius = DEFAULT_RING_RADIUS,
@@ -84,6 +90,7 @@ export function SliderProgressRings({
     const isEndReached = () => !slider.settings.isLoop && slider.state.isAtEnd;
     const isHeld = () =>
       isPausedRef.current ||
+      prefersReducedMotion() ||
       document.hidden ||
       !slider.state.isActive ||
       (pauseOnHover && isHovered) ||

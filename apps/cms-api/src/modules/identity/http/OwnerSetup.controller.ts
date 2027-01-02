@@ -8,7 +8,6 @@ import {
   Injectable,
   NotFoundException,
   Post,
-  Req,
   UseGuards,
   type CanActivate,
   type ExecutionContext,
@@ -48,10 +47,8 @@ function submittedSetupToken(body: unknown): unknown {
 }
 
 /** A closed setup answers with the same message Nest gives an unknown route. */
-function asUnknownRoute(error: unknown, req: Request): unknown {
-  return error instanceof SetupClosedError
-    ? new NotFoundException(`Cannot ${req.method} ${req.originalUrl}`)
-    : error;
+function asUnknownRoute(error: unknown): unknown {
+  return error instanceof SetupClosedError ? new NotFoundException() : error;
 }
 
 /** Answers a setup known to be closed before the human check, whose refusal would show that the route exists (D1). */
@@ -64,7 +61,7 @@ export class OwnerSetupOpenGuard implements CanActivate {
     try {
       await this.setup.refuseWhenKnownClosed(submittedSetupToken(req.body));
     } catch (error) {
-      throw asUnknownRoute(error, req);
+      throw asUnknownRoute(error);
     }
     return true;
   }
@@ -94,12 +91,12 @@ export class OwnerSetupController {
   @RequireHumanCheck(HUMAN_CHECK_FORMS.OWNER_SETUP)
   @UseGuards(OwnerSetupOpenGuard)
   @Throttle(IDENTITY_RATE_LIMIT_POLICIES.SETUP_SUBMIT)
-  async createOwner(@Body() body: unknown, @Req() req: Request): Promise<{ email: string }> {
+  async createOwner(@Body() body: unknown): Promise<{ email: string }> {
     try {
       await this.setup.admit(submittedSetupToken(body));
       return await this.setup.createOwner(await this.parseAdmitted(body));
     } catch (error) {
-      throw asUnknownRoute(error, req);
+      throw asUnknownRoute(error);
     }
   }
 

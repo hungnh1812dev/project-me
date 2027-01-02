@@ -9,9 +9,7 @@ import {
 } from '../../access/domain/field-access/FieldProjection.rules';
 import {
   CONTENT_DB_SCHEMA,
-  ContentDbProvider,
   ContentRegistry,
-  contentTrxOf,
   type ComponentTrees,
   type ContentDocument,
   type DocumentRef,
@@ -20,7 +18,9 @@ import {
   type RegisteredContentType,
   type ReplaceTreeInput,
 } from '../../content-engine';
+import { ContentDbProvider } from '../../content-engine/adapters/ContentDatabase.adapter';
 import { KyselyContentRepository } from '../../content-engine/adapters/KyselyContent.repository';
+import { contentTrxOf } from '../../content-engine/adapters/KyselyContentTransactionRunner.adapter';
 import {
   loadComponentTrees,
   type ContentDatabase,
@@ -35,6 +35,7 @@ import type {
   ListSelection,
   RecordReadAccess,
 } from '../application/Documents.port';
+import { SORT_DEFAULT } from '../domain/Documents.constants';
 import {
   counterpartVersionSql,
   DERIVED_COLUMN_ALIASES,
@@ -48,6 +49,12 @@ const SINGLE_CREATE_LOCK_CLASS = 4307;
 
 /** Tie-break of every list order, so pages never overlap. */
 const LIST_TIEBREAK_COLUMN = 'id';
+
+/** The sort asked for, then the default order for its ties (CE-20), each field once. */
+function withDefaultOrder(sort: ListSelection['sort']): ListSelection['sort'] {
+  const rest = SORT_DEFAULT.filter((key) => !sort.some(({ path }) => path === key.path));
+  return [...sort, ...rest];
+}
 
 type Db = Kysely<ContentDatabase>;
 type Predicate = RowCondition;
@@ -100,7 +107,7 @@ export class KyselyDocumentRepository implements DocumentRepository {
       selection.rowCondition,
       filterGroupsExpression(type, filters),
     ].filter((predicate) => predicate !== null);
-    const sorts = sort.map((key) => sortTarget(type, key));
+    const sorts = withDefaultOrder(sort).map((key) => sortTarget(type, key));
 
     const projected = projectTable(type.root, access.fields);
     const db = this.content.db.withSchema(CONTENT_DB_SCHEMA);

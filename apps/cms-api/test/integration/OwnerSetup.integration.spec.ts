@@ -165,10 +165,7 @@ describe('owner setup (ADR 0005; Postgres 17 via Testcontainers)', () => {
       const res = await post(body());
       const unknown = await request(app.getHttpServer()).post('/api/v1/setup/nothing');
       expect(res.status).toBe(404);
-      expect(errorBody(res)).toEqual({
-        ...errorBody(unknown),
-        message: 'Cannot POST /api/v1/setup/owner',
-      });
+      expect(errorBody(res)).toEqual(errorBody(unknown));
       expect(errorBody(res)).toMatchObject({ errorCode: 'NOT_FOUND' });
       expect(await ownerRows(db)).toHaveLength(0);
     });

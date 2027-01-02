@@ -1,6 +1,6 @@
 ---
 flow: schema-builder
-modules: apps/cms-api/src/modules/content-types, apps/cms-api/src/modules/content-engine, apps/cms-api/src/modules/graphql, apps/cms-api/src/config, apps/cms-api/src/modules/access, apps/cms-admin/src/features/content-types, apps/cms-admin/src/components, apps/cms-admin/src/views/schema-builder
+modules: apps/cms-api/src/modules/content-types, apps/cms-api/src/modules/content-engine, apps/cms-api/src/modules/graphql, apps/cms-api/src/config, apps/cms-api/src/modules/access, apps/cms-admin/src/features/content-types, apps/cms-admin/src/app/shell, apps/cms-admin/src/views/schema-builder
 ---
 
 # Schema builder: flow
@@ -98,7 +98,7 @@ flowchart TD
 | `apps/cms-api/src/config` | The save switch `SCHEMA_SAVE_ENABLED` and its production guard (SB-15) | [config.md](../../modules/cms-api/config.md) |
 | `apps/cms-api/src/modules/access` | `requireOwnerActor`, the hard owner rule of the endpoint | [access-control.md](../../modules/access-control.md) |
 | `apps/cms-admin/src/features/content-types` | Client of the validate, save and schema file endpoints | [content-types.md](../../modules/cms-admin/content-types.md) |
-| `apps/cms-admin/src/components` | Side menu item (owner only) | [components.md](../../modules/cms-admin/components.md) |
+| `apps/cms-admin/src/app/shell` | Side menu item (owner only) | [app-shell.md](../../modules/cms-admin/app-shell.md) |
 | `apps/cms-admin/src/views/schema-builder` | The `/schema-builder` page: canvas, field properties popup, live check, JSON export, open from the schema folder, save and delete (SB-1..SB-25) | [schema-builder.md](../../modules/cms-admin/schema-builder.md) |
 
 <!-- prettier-ignore-end -->

@@ -140,7 +140,6 @@ describe('single routes', () => {
     const { fake, api } = apiWith({
       [`POST ${SINGLE.BY_SLUG(SLUG)}`]: reply(WRITTEN),
       [`PUT ${SINGLE.BY_SLUG(SLUG)}`]: reply(WRITTEN),
-      [`DELETE ${SINGLE.BY_SLUG(SLUG)}`]: reply(),
       [`POST ${SINGLE.PUBLISH(SLUG)}`]: reply(WRITTEN),
       [`POST ${SINGLE.UNPUBLISH(SLUG)}`]: reply(),
       [`POST ${SINGLE.DISCARD(SLUG)}`]: reply(WRITTEN),
@@ -148,7 +147,6 @@ describe('single routes', () => {
     });
     await api.createSingle(SLUG, TREE);
     await api.updateSingle(SLUG, 4, TREE);
-    await api.deleteSingle(SLUG);
     await api.publishSingle(SLUG, 4);
     await api.unpublishSingle(SLUG);
     await api.discardSingle(SLUG, 4);
@@ -156,13 +154,12 @@ describe('single routes', () => {
     expect(fake.calls.map((call) => `${call.method} ${call.url}`)).toEqual([
       `post ${SINGLE.BY_SLUG(SLUG)}`,
       `put ${SINGLE.BY_SLUG(SLUG)}`,
-      `delete ${SINGLE.BY_SLUG(SLUG)}`,
       `post ${SINGLE.PUBLISH(SLUG)}`,
       `post ${SINGLE.UNPUBLISH(SLUG)}`,
       `post ${SINGLE.DISCARD(SLUG)}`,
       `post ${SINGLE.PRESENCE(SLUG)}`,
     ]);
     expect(JSON.parse(String(fake.calls[1]?.data))).toEqual({ ...TREE, version: 4 });
-    expect(JSON.parse(String(fake.calls[3]?.data))).toEqual({ expectedVersion: 4 });
+    expect(JSON.parse(String(fake.calls[2]?.data))).toEqual({ expectedVersion: 4 });
   });
 });

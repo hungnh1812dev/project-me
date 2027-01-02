@@ -379,6 +379,16 @@ describe('CollectionListPage: reviewer', () => {
     expect(screen.getByRole('columnheader', { name: copy.columns.id })).toBeInTheDocument();
   });
 
+  it('offers no Status filter, which the API refuses to who reads published copies (CE-21)', async () => {
+    openAsReviewer({ [LIST_KEY]: () => ({ status: 200, data: page(rows5) }) });
+    await screen.findByRole('link', { name: 'Post 1' });
+    await userEvent.click(screen.getByRole('button', { name: copy.filters.add }));
+    const column = screen.getByRole('combobox', { name: /Column/ });
+    expect(
+      within(column).queryByRole('option', { name: copy.columns.status }),
+    ).not.toBeInTheDocument();
+  });
+
   it('shows no row actions button and no Actions column', async () => {
     openAsReviewer({ [LIST_KEY]: () => ({ status: 200, data: page(rows5) }) });
     await screen.findByRole('link', { name: 'Post 1' });

@@ -49,6 +49,8 @@ const PROFILE = {
     { name: 'opensAt', type: 'time', default: '08:30' },
     { name: 'cover', type: 'media', allowedKinds: ['image'] },
     { name: 'banner', type: 'media' },
+    { name: 'size', type: 'integer', unsigned: true, required: true },
+    { name: 'rank', type: 'integer', unsigned: false, required: false },
     { name: 'phone', type: 'string', width: '1/2', displayName: 'Phone number' },
     {
       name: 'experience',
@@ -78,6 +80,16 @@ describe('GET /content-types contract', () => {
     const level = view.fields.find((f) => f.path === 'level')!;
     expect(Object.keys(level).sort()).toEqual([...FIELD_KEYS, 'options', 'width'].sort());
     expect(level).toMatchObject({ options: ['low', 'high'] });
+  });
+
+  it('adds required and unsigned only where the schema sets them to true', () => {
+    const size = view.fields.find((f) => f.path === 'size')!;
+    expect(Object.keys(size).sort()).toEqual(
+      [...FIELD_KEYS, 'required', 'unsigned', 'width'].sort(),
+    );
+    expect(size).toMatchObject({ required: true, unsigned: true });
+    const rank = view.fields.find((f) => f.path === 'rank')!;
+    expect(Object.keys(rank).sort()).toEqual([...FIELD_KEYS, 'width'].sort());
   });
 
   it('adds allowedKinds on a media field that sets it and on nothing else (MU-10)', () => {

@@ -48,6 +48,7 @@ export function CollectionListPage({
   const {
     type,
     draftAndPublish,
+    readsDrafts,
     isCollection,
     documents,
     valueFields,
@@ -127,7 +128,7 @@ export function CollectionListPage({
   const skeletonColumns = collectionColumnsOf(
     slug,
     valueFields,
-    draftAndPublish,
+    readsDrafts,
     text,
     selectable || (!caller.isReadOnly && can('update')) ? () => null : undefined,
   );

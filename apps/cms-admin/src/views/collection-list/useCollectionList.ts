@@ -5,11 +5,16 @@ import { useTablePaging } from '@components/useTablePaging';
 import { HTTP_STATUS } from '@config/Http.constants';
 import { useCallerAccess } from '@features/access';
 import type { DocumentList } from '@features/content/api/Content.api';
-import { useContentTypeQuery, useDocumentListQuery } from '@features/content/api/Content.queries';
+import {
+  useContentTypeQuery,
+  useDocumentListQuery,
+  useDocumentReadMode,
+} from '@features/content/api/Content.queries';
 import {
   COLLECTION_KIND,
   CONTENT_LIST_PAGE_SIZE,
   CONTENT_REVIEWER_PAGE_SIZE_MAX,
+  DOCUMENT_STATUS,
   LIST_FILTER_DEBOUNCE_MS,
   LIST_UPDATED_KEY,
   MAX_LIST_FILTERS,
@@ -72,12 +77,14 @@ export function useCollectionList(slug: string) {
 
   const type = useContentTypeQuery(slug);
   const draftAndPublish = type.data?.draftAndPublish ?? false;
+  /** Only who reads drafts gets the Status of a document, as a column and as a filter (CE-20, CE-21). */
+  const readsDrafts = useDocumentReadMode() === DOCUMENT_STATUS.DRAFT && draftAndPublish;
   const isCollection = type.data?.kind === COLLECTION_KIND;
   const sortParam = `${sort.direction === 'desc' ? '-' : ''}${sort.key}`;
   const valueFields = useMemo(() => listValueFieldsOf(type.data?.fields ?? []), [type.data]);
   const filterColumns = useMemo(
-    () => filterColumnsOf(valueFields, draftAndPublish),
-    [valueFields, draftAndPublish],
+    () => filterColumnsOf(valueFields, readsDrafts),
+    [valueFields, readsDrafts],
   );
   const conditions = useMemo(
     () => conditionsOf(appliedRows, filterColumns),
@@ -138,6 +145,7 @@ export function useCollectionList(slug: string) {
   return {
     type,
     draftAndPublish,
+    readsDrafts,
     isCollection,
     documents,
     valueFields,

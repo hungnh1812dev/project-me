@@ -270,7 +270,6 @@
     },
     "changePassword": {
       "pageTitle": "Change password",
-      "title": "Password",
       "description": "Changing your password signs you out on every device, this one included.",
       "submit": "Change password"
     },
@@ -1315,6 +1314,7 @@
     },
     "richtextLoading": "Loading the text editor…",
     "invalidInteger": "Enter a whole number, for example 12.",
+    "negativeInteger": "Enter 0 or a higher number.",
     "invalidDecimal": "Enter a number, for example 12.5.",
     "enumeration": {
       "emptyChoice": "Choose a value",
@@ -1767,7 +1767,17 @@
       "requestIdInvalid": "Use 1 to 128 letters, digits, dots, dashes or underscores.",
       "ipHash": "IP hash",
       "ipHashHint": "Exact match, 64 hex characters",
-      "ipHashInvalid": "Use 64 lower-case hex characters."
+      "ipHashInvalid": "Use 64 lower-case hex characters.",
+      "actorType": "Actor type",
+      "anyActorType": "Any actor type",
+      "reviewerSession": "Reviewer session ID",
+      "reviewerSessionHint": "Exact match, from the details of a reviewer event",
+      "reviewerSessionInvalid": "Use 1 to 100 letters, digits, dashes or underscores."
+    },
+    "actorTypes": {
+      "account": "Account",
+      "api_token": "API token",
+      "system": "System"
     },
     "columns": {
       "time": "Time",

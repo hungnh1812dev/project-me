@@ -1,5 +1,10 @@
 export { parseListQuery } from './http/Documents.requests';
-export { BULK_BODY_LIMIT_MOUNT_PATHS, bulkBodyLimit } from './http/BulkBodyLimit.middleware';
+export {
+  BULK_BODY_LIMIT_MOUNT_PATHS,
+  bulkBodyLimit,
+  DOCUMENT_BODY_LIMIT_MOUNT_PATHS,
+  documentBodyParser,
+} from './http/BulkBodyLimit.middleware';
 export type {
   FilterClause,
   ListDocumentsQuery,

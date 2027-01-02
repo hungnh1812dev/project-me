@@ -58,3 +58,5 @@ with columns as (
 )
 select * from numbers where over_text + over_json > 0 order by table_name, column_name;
 ```
+
+- **Component items:** a write of one document also refuses more than 200 component items in all. A document that holds more stays readable, but it is saved again only with fewer items.

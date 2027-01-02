@@ -19,6 +19,7 @@ const states = copy.publishState;
 const DESKTOP = { width: 1280, height: 720 };
 const MOBILE = { width: 375, height: 800 };
 const PIXEL_TOLERANCE = 1;
+const MIN_NAME_WIDTH = 24;
 const ITEM_COUNT = 30;
 const LONG_NAME = `A very long content type display name that cannot fit the header on one line ${RUN_ID} and keeps going`;
 const SINGLE_SLUG = 'page-not-found';
@@ -173,6 +174,12 @@ test.describe.serial(
         expect(cut.height).toBeLessThanOrEqual(cut.lineHeight + PIXEL_TOLERANCE);
         await expect(contentSaveButton(page)).toBeInViewport();
         await expect(panelHeader(page).getByText(states.published, { exact: true })).toBeVisible();
+        // Name and actions share one row, and the name keeps some room (CE-18).
+        const nameBox = await h1.boundingBox();
+        const saveBox = await contentSaveButton(page).boundingBox();
+        expect(nameBox?.width).toBeGreaterThan(MIN_NAME_WIDTH);
+        expect(saveBox?.y).toBeLessThan((nameBox?.y ?? 0) + (nameBox?.height ?? 0));
+        await expect(moreActions(page)).toBeInViewport({ ratio: 1 });
         await page.unroute(new RegExp(`${CONTENT_TYPES_PATH}/${PAGE_CV_B_SLUG}$`));
       });
     }

@@ -1,7 +1,20 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { z } from 'zod';
 
 import { PAGE_METADATA_KEY_PATHS, PAGE_METADATA_LIMITS } from '../ContentEngine.constants';
 import { coercePageMetadata, pageMetadataSchema } from './PageMetadata.rules';
+
+interface MetadataCase {
+  name: string;
+  value: unknown;
+}
+
+/** The cases cms-admin's own check reads too (CM-18), so the two checks cannot drift apart. */
+const sharedCases = JSON.parse(
+  readFileSync(join(process.cwd(), 'test/fixtures/PageMetadataCases.json'), 'utf8'),
+) as { accepted: MetadataCase[]; refused: MetadataCase[] };
 
 function keyPathsOf(schema: z.ZodType, prefix = ''): string[] {
   const inner = schema instanceof z.ZodOptional ? schema.unwrap() : schema;
@@ -181,5 +194,15 @@ describe('coercePageMetadata', () => {
   it('refuses a url over the address cap', () => {
     const canonical = `/${'a'.repeat(PAGE_METADATA_LIMITS.addressMaxLength)}`;
     expect(coercePageMetadata({ alternates: { canonical } })).toBeUndefined();
+  });
+});
+
+describe('the cases shared with cms-admin', () => {
+  it.each(sharedCases.accepted)('accepts $name', ({ value }) => {
+    expect(coercePageMetadata(value)).not.toBeUndefined();
+  });
+
+  it.each(sharedCases.refused)('refuses $name', ({ value }) => {
+    expect(coercePageMetadata(value)).toBeUndefined();
   });
 });

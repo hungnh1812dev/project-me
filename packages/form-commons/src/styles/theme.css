@@ -105,7 +105,7 @@
   --animate-menu-out: overlay-out var(--duration-menu) ease-in;
 
   --animate-toast-in: toast-in var(--duration-base) var(--ease-enter);
-  --animate-toast-out: fade-out var(--duration-fast) ease-in;
+  --animate-toast-out: fade-out var(--duration-toast-out) ease-in;
 
   --animate-bar-in: bar-in var(--duration-fast) var(--ease-enter);
   --animate-bar-out: bar-out var(--duration-fast) ease-in forwards;

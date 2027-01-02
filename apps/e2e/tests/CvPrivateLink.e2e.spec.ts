@@ -192,6 +192,21 @@ test.describe('cv private link', { tag: ['@web', '@cms-api', '@public-site'] }, 
       await expectSameNotFoundAsUnknownCvB(page, { isStatusCompared: false });
     });
 
+    test('a deeper unknown path under /cv is a 404 page with the robots header and meta tag (PS-5)', async ({
+      page,
+    }) => {
+      for (const path of ['/cv/x/y', '/cv/b/x/y']) {
+        const response = await page.goto(webUrl(path));
+        expect(response?.status(), path).toBe(HTTP.NOT_FOUND);
+        expect(response?.headers()['x-robots-tag'], path).toBe(CV_NO_INDEX_HEADER);
+        await expect(
+          page.locator(`meta[name="robots"][content="${CV_NO_INDEX_HEADER}"]`),
+          path,
+        ).toHaveCount(1);
+        await expect(notFoundHeading(page)).toBeVisible();
+      }
+    });
+
     test('the BFF has no CV-A route: 404 with the no-index header and no CV field', async ({
       request,
     }) => {

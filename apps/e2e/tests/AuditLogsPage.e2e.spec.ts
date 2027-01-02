@@ -254,6 +254,25 @@ test.describe.serial(
       expect(await shownTotal(page)).toBeGreaterThanOrEqual(everything);
     });
 
+    test('the actor type and the reviewer session id narrow the table and stay in the URL (SA-3)', async () => {
+      await openPageFromMenu();
+      await page
+        .getByLabel(copy.filters.actorType)
+        .selectOption({ label: copy.actorTypes.account });
+      await expect(page).toHaveURL(/actor=account/);
+      const accountTotal = (await readLog('?actorType=account')).meta.total;
+      await expect.poll(() => shownTotal(page)).toBeLessThanOrEqual(accountTotal);
+      await expect(tableRows(page).first()).toBeVisible();
+
+      const sessionInput = page.getByLabel(copy.filters.reviewerSession, { exact: true });
+      await sessionInput.fill('no-such-session');
+      await sessionInput.press('Enter');
+      await expect(page).toHaveURL(/session=no-such-session/);
+      await expect(page.getByText(copy.emptyFiltered)).toBeVisible();
+      await page.getByRole('button', { name: copy.filters.clear }).click();
+      await expect(tableRows(page).first()).toBeVisible();
+    });
+
     test('the Reviewer activity toggle shows only reviewer rows and narrows the total', async ({
       playwright,
     }) => {

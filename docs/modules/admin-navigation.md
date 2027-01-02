@@ -2,7 +2,7 @@
 
 ## Frame
 
-`components/layouts/AppShell.tsx` draws a side menu from `md` up and beside it a
+`app/shell/AppShell.tsx` draws a side menu from `md` up and beside it a
 scrolling column with the top bar, the reviewer banner and `<main>`. Below `md` the top bar's Menu
 button opens the same `SideMenu` in a dialog sheet (`MobileMenu.tsx`).
 

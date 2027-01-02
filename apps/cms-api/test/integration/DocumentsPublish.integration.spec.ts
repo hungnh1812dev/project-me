@@ -326,6 +326,14 @@ describe('document publish, unpublish and delete (T22; Postgres 17 via Testconta
       expect(await refRows(live[0]?.id as number)).toHaveLength(0);
     });
 
+    it('keeps the creation time of the document on the published row', async () => {
+      const doc = await createArticle();
+      await publish(doc.documentId, editor, 1);
+      const both = await rows(doc.documentId);
+      expect(both).toHaveLength(2);
+      expect(both[0]?.created_at).toEqual(both[1]?.created_at);
+    });
+
     it('rejects a stale expectedVersion with 409 and no change', async () => {
       const doc = await createArticle();
       await put('article', doc.documentId, editor, {

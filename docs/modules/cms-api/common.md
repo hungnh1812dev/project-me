@@ -39,6 +39,7 @@ HTTP plumbing and small helpers that every feature module shares. No feature rul
 | `createRequestTimingMiddleware` | one log line per finished request; `warn` over 1 s; chosen path prefixes skipped         |
 | `jsonParser`                    | JSON body, at most 100 KB, with a fixed message for bad syntax                           |
 | `urlencodedParser`              | form body, at most 100 KB                                                                |
+| `createJsonParser(maxBytes)`    | `jsonParser` with another limit; `documents` mounts it with 1 MB on its write routes     |
 | `publicBodyParser`              | both with 16 KiB, mounted on the write routes that need no session                       |
 | `refuseUnstorableText`          | 400 for U+0000 or a lone surrogate in the path, query or parsed body, before every guard |
 

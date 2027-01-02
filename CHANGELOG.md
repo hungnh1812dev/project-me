@@ -6,6 +6,31 @@ Versions follow [Semantic Versioning](https://semver.org/). The repo version nam
 
 ## Unreleased
 
+- BugFixed(cms-api): a create or update of one document takes a body of up to 1 MB, so a `richtext` can reach its 200,000 character cap; the other signed-in routes keep 100 KB (D28) - branch: fixed/doc-review-defects
+- BugFixed(cms-api): an unknown route answers 404 with the message `Not Found`, no longer with the path and query string that were sent (D28) - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): the list filter bar offers Status only to who sees the Status column (CE-21) - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): an `integer` field with `unsigned` shows an error on a negative number, and a required `enumeration` offers no empty choice once it has a value (CE-2); `GET /content-types` reports `required` and `unsigned` for this - branch: fixed/doc-review-defects
+- BugFixed(cms-api): rows that tie in a sorted document list follow the default order, last updated first (CE-20) - branch: fixed/doc-review-defects
+- BugFixed(cms-api,web): a published row keeps the creation time of its document, and two projects with the same `sortOrder` show the older one first (AM-4); a row published before this release takes its real creation time at the next publish - branch: fixed/doc-review-defects
+- Chore(root): js-yaml 3.15.3 and 4.3.3 in the lockfile, for GHSA-2xrw-5p2q-h55j (development and test tools only) - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): the change password page is one centred card with the app icon and a full-width button, like the sign-in pages - branch: fixed/doc-review-defects
+- Chore(cms-admin): the app shell moved to `app/shell`, and `components/` may no longer import a feature - branch: fixed/doc-review-defects
+- Chore(web): the theme button moved next to the site header, and a feature may no longer import `components/` - branch: fixed/doc-review-defects
+- Chore(cms-api): module facades export no adapter except the four the CLIs build by hand, checked by a new architecture test - branch: fixed/doc-review-defects
+- Chore(cms-api, cms-admin): the two checks of a `metadata` value are tested with one shared set of accepted and refused values - branch: fixed/doc-review-defects
+- Chore(root): the `.claude` submodule is updated, its test-tiers and change-types skills name commands that exist - branch: fixed/doc-review-defects
+- Chore(root): the stale `scripts/e2e-affected/build-spec-source.mjs` is removed - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): the audit log page filters by actor type and by one reviewer session (SA-3) - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): the document header keeps the name and the actions on one row on a phone and has its blur (CE-18); a toast fades out in 200 ms (ADM-8) - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): the nginx health routes write no access log line - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): the browser's back and forward buttons ask before unsaved schema work is left (SB-13) - branch: fixed/doc-review-defects
+- BugFixed(cms-admin): the API status tiles have their icon square (ADM-18) - branch: fixed/doc-review-defects
+- BugFixed(web): on the About me pages the focus moves to the page when coming from another section, every link and button in the content is 44 px high, every text block rises into view, and the repository link shows its arrow instead of `&nearr;` (AM-17, AM-18) - branch: fixed/doc-review-defects
+- BugFixed(ab-slider): virtual slides are named by their place in the whole list (AS-42), and the autoplay button works outside the slider's root (AS-34) - branch: fixed/doc-review-defects
+- BugFixed(web): every unknown path under `/cv` carries the robots meta tag of the CV pages (PS-5) - branch: fixed/doc-review-defects
+- BugFixed(web): the link to all projects on `/about-me` shows with two projects or fewer too (AM-4) - branch: fixed/doc-review-defects
+- BugFixed(ab-slider): the progress rings do not advance the slider under reduced motion (AS-15), `pause()` and `toggle()` keep the remaining time (AS-33), and the counter is hidden while the slider is inactive (AS-31) - branch: fixed/doc-review-defects
+- BugFixed(cms-api): a document write refuses more than 200 component items, a definition more than 200 fields in one list, and a permission or token scope a name over 300 characters (D28) - branch: fixed/doc-review-defects
 - BugFixed(cms-api): a route that needs no session refuses a request body over 16 KiB with 413, form-encoded bodies included; the 100 KB limit of the other routes is set by cms-api itself (D28) - branch: fixed/input-hardening
 - BugFixed(cms-api): a body over its limit is refused at once instead of after the client has sent all of it, and a form body with too many or too deeply nested fields answers 413 or 400, not 500 (D28) - branch: fixed/input-hardening
 - BugFixed(cms-api): U+0000 or a lone surrogate in a path, query, body, GraphQL query or upload alt text answers 400 naming the field, before any guard or database call (D28) - branch: fixed/input-hardening

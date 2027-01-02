@@ -301,6 +301,15 @@ describe('document write API (T21; Postgres 17 via Testcontainers)', () => {
       const tooBig = { pad: 'x'.repeat(64 * 1024) };
       const refusedAt = (path: string) => ({ errorCode: 'DOCUMENT_INVALID', details: { path } });
 
+      it('accepts a richtext of wide characters at its cap in one write, over the 100 KB of other routes', async () => {
+        const richtext = (length: number) => `<p>${wide(length - '<p></p>'.length)}</p>`;
+        const stored = await post('article', editor, { values: { body: richtext(200_000) } });
+        expect(stored.status).toBe(201);
+        const over = await post('article', editor, { values: { body: richtext(200_001) } });
+        expect(over.status).toBe(400);
+        expect(over.body).toMatchObject(refusedAt('values.body'));
+      });
+
       it('accepts text, string and json exactly at the cap', async () => {
         const note = await post('note', editor, { values: { text: wide(1_000) } });
         expect(note.status).toBe(201);

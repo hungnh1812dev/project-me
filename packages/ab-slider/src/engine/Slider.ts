@@ -104,6 +104,8 @@ export interface SliderSettings {
   readonly direction: SliderDirection;
   /** True only when the slider really loops (`loop` without `fillEdges`). */
   readonly isLoop: boolean;
+  /** The words in use: the defaults with the caller's own on top. */
+  readonly labels: Labels;
 }
 
 export interface Slider {
@@ -234,6 +236,7 @@ export function createSlider(root: HTMLElement, options: SliderOptions = {}): Sl
         align: settings.align,
         direction: settings.direction,
         isLoop,
+        labels,
       });
     },
     get track() {

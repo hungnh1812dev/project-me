@@ -6,7 +6,7 @@ import { HTMLParser } from '@/lib/html-parser/HTMLParser';
 import type { HeroView } from '../PageAboutMe.graphql';
 
 const LINK_CLASS =
-  'text-primary focus-visible:ring-ring rounded-item inline-flex min-h-11 items-center text-base font-semibold underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none';
+  'text-primary focus-visible:ring-ring rounded-item inline-flex min-h-11 min-w-11 items-center text-base font-semibold underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:outline-none';
 const INTRODUCTION_CLASS = 'text-muted-foreground max-w-prose text-lg [&_a]:underline [&_p+p]:mt-3';
 
 /** The first screen: name, headline, introduction, one button to the projects, contact links and the portrait (AM-3). */

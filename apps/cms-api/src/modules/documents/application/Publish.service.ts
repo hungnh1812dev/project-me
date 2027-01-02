@@ -133,6 +133,7 @@ export class PublishService {
       documentId,
       publishedAt: new Date(this.clock.now()),
       createdBy: stored.createdBy,
+      createdAt: stored.createdAt,
     });
     await this.documents.setVersionAndEditor(unit, type, publishedId, {
       version: draft.version,

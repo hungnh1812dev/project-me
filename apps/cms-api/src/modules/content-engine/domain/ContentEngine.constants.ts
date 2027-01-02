@@ -4,6 +4,9 @@ export const CONTENT_DB_SCHEMA = 'content';
 /** SPEC §6: max component nesting below the root. */
 export const MAX_COMPONENT_DEPTH = 3;
 
+/** Most fields of one content type or one component. */
+export const MAX_FIELDS_PER_LIST = 200;
+
 /** Nesting past which input is refused before the recursive schema parse (stack safety, not a product rule). */
 export const PARSE_SAFE_NESTING_LIMIT = 100;
 

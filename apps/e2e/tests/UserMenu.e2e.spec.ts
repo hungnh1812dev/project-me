@@ -78,7 +78,9 @@ test.describe('settings routes', { tag: ['@cms-admin', '@cms-api'] }, () => {
     await signInAsOwner(page);
     await page.goto(APP_ROUTES.SECURITY_SETTINGS);
     await expect(page.getByRole('heading', { level: 1, name: security.title })).toBeVisible();
-    await expect(page.getByRole('heading', { name: security.changePassword.title })).toHaveCount(0);
+    await expect(
+      page.getByRole('heading', { name: security.changePassword.pageTitle }),
+    ).toHaveCount(0);
     await expect(page.getByLabel(security.fields.currentPassword)).toHaveCount(0);
   });
 

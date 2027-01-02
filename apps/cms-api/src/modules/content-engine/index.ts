@@ -1,5 +1,3 @@
-export { ContentDbProvider } from './adapters/ContentDatabase.adapter';
-export { contentTrxOf } from './adapters/KyselyContentTransactionRunner.adapter';
 export {
   CONTENT_FOLDER,
   type ContentRepository,

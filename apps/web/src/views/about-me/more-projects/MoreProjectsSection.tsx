@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { Slider, SliderOptions } from '@abyss/ab-slider';
 import { AbSlider, SliderCounter, useSliderState } from '@abyss/ab-slider/react';
 
+import { RevealGroup } from '@/components/motion/Reveal';
 import { ABOUT_ME_PAGE_PATHS } from '@/config/http/Api.endpoints';
 import { ProjectCover } from '@/features/about-me';
 import { hasText } from '@/lib/text/TextTemplate.rules';
@@ -85,7 +86,7 @@ function ProjectCard({ project, hasTitle }: { project: PageAboutMeProject; hasTi
   );
 }
 
-/** The projects after the first two as a slider of cards; every card is a link (AM-4, AM-18). */
+/** The projects after the first two as a slider of cards, every card a link, and the link to the list (AM-4, AM-18). */
 export function MoreProjectsSection({ moreProjects }: { moreProjects: MoreProjectsView }) {
   const { title, projects, previousLabel, nextLabel, allProjects } = moreProjects;
   const [slider, setSlider] = useState<Slider>();
@@ -100,25 +101,29 @@ export function MoreProjectsSection({ moreProjects }: { moreProjects: MoreProjec
     ...(nextLabel !== null ? { next: nextLabel } : {}),
   };
   return (
-    <div className="flex flex-col gap-6">
-      {title !== null ? (
-        <h3 className="font-display text-2xl leading-tight font-extrabold tracking-tight text-balance">
-          {title}
-        </h3>
+    <RevealGroup className="flex flex-col gap-6">
+      {projects.length > 0 ? (
+        <>
+          {title !== null ? (
+            <h3 className="font-display text-2xl leading-tight font-extrabold tracking-tight text-balance">
+              {title}
+            </h3>
+          ) : null}
+          <AbSlider
+            {...(title !== null ? { label: title } : {})}
+            options={options}
+            onChange={({ index }) => keepIndex(index)}
+            classNames={SLIDER_CLASS_NAMES}
+            onReady={setSlider}
+          >
+            {projects.map((project) => (
+              <div key={project.documentId} className="h-full">
+                <ProjectCard project={project} hasTitle={title !== null} />
+              </div>
+            ))}
+          </AbSlider>
+        </>
       ) : null}
-      <AbSlider
-        {...(title !== null ? { label: title } : {})}
-        options={options}
-        onChange={({ index }) => keepIndex(index)}
-        classNames={SLIDER_CLASS_NAMES}
-        onReady={setSlider}
-      >
-        {projects.map((project) => (
-          <div key={project.documentId} className="h-full">
-            <ProjectCard project={project} hasTitle={title !== null} />
-          </div>
-        ))}
-      </AbSlider>
       <div className="flex flex-wrap items-center justify-between gap-4">
         {isActive ? (
           <SliderCounter
@@ -143,6 +148,6 @@ export function MoreProjectsSection({ moreProjects }: { moreProjects: MoreProjec
           </Link>
         ) : null}
       </div>
-    </div>
+    </RevealGroup>
   );
 }

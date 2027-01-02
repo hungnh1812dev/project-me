@@ -23,6 +23,14 @@ export const MOBILE_NAV_TEXT = {
   closeMenu: 'Close menu',
 } as const;
 
+/** Headings and names inside the blocks of `/about-me/personal`, whose data holds no text for them (WEB-3, AM-15). */
+export const PERSONAL_BLOCK_TEXT = {
+  sampleDocument: 'Sample document',
+  roles: 'Role',
+  apiAnswer: 'What the API answers',
+  messageTo: 'to',
+} as const;
+
 /** Names of the floating and header controls: always used, never loaded from the CMS (WEB-3). */
 export const SITE_CONTROL_TEXT = {
   darkTheme: 'Dark theme',

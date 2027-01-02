@@ -195,7 +195,7 @@ describe('comments carry no backlog IDs', () => {
 const LAYER_FORBIDS: Record<string, string[]> = {
   lib: ['app', 'components', 'features', 'views'],
   config: ['app', 'components', 'features', 'views'],
-  components: ['app', 'views'],
+  components: ['app', 'features', 'views'],
   features: ['app', 'views'],
   views: ['app'],
 };

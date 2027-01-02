@@ -28,7 +28,7 @@ function padCount(value: number): string {
   return String(value).padStart(COUNT_PAD_LENGTH, '0');
 }
 
-/** Previous and next buttons around `01 / 05`; the ends disable them in bounded mode (AS-31). */
+/** Previous and next buttons around `01 / 05`; the ends disable them in bounded mode; hidden while the slider is inactive (AS-31). */
 export function SliderCounter({
   slider,
   renderCount,
@@ -37,8 +37,8 @@ export function SliderCounter({
   labels,
   className,
 }: SliderCounterProps) {
-  const { index, lastIndex, isAtStart, isAtEnd } = useSliderState(slider);
-  if (!slider) return null;
+  const { index, lastIndex, isAtStart, isAtEnd, isActive } = useSliderState(slider);
+  if (!slider || !isActive) return null;
   const text = { ...DEFAULT_LABELS, ...labels };
   const count = lastIndex + 1;
   const isBounded = !slider.settings.isLoop;

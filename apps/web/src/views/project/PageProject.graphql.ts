@@ -59,7 +59,7 @@ export const PAGE_PROJECT_QUERY = `query PageProject($documentId: ID!) {
     }
     ${PAGE_METADATA_SELECTION}
   }
-  pageProjectList(pageSize: ${PAGE_PROJECT_ORDER_SIZE}, sort: [{ field: sortOrder, direction: ASC }]) {
+  pageProjectList(pageSize: ${PAGE_PROJECT_ORDER_SIZE}, sort: [{ field: sortOrder, direction: ASC }, { field: createdAt, direction: ASC }]) {
     data {
       documentId
       name
@@ -70,7 +70,7 @@ export const PAGE_PROJECT_QUERY = `query PageProject($documentId: ID!) {
 
 /** The address of every project page and whether it is hidden from search (AM-11, PS-20): the same list and order as the page's own, no labels or list-page read. */
 export const PROJECT_PAGES_QUERY = `query ProjectPages {
-  pageProjectList(pageSize: ${PAGE_PROJECT_ORDER_SIZE}, sort: [{ field: sortOrder, direction: ASC }]) {
+  pageProjectList(pageSize: ${PAGE_PROJECT_ORDER_SIZE}, sort: [{ field: sortOrder, direction: ASC }, { field: createdAt, direction: ASC }]) {
     data {
       documentId
       name

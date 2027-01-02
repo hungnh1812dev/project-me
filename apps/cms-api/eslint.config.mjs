@@ -25,8 +25,12 @@ const DEEP_IMPORT_PATTERNS = {
   // `KyselyContent.repository`, `ContentRowMapping.rules`, `ContentTree.entity`
   // (holds `rowToValues`) and `TreeLoader.adapter` are not in the facade for the same
   // reason: only the files the RecordSerializer architecture spec names use them.
+  // `ContentDatabase.adapter` and `KyselyContentTransactionRunner.adapter` are adapters, which
+  // no facade exports; `LAYER_EXCEPTIONS` names the repositories that may import them.
   'content-engine': modulePath('content-engine', [
+    'adapters/ContentDatabase\\.adapter',
     'adapters/KyselyContent\\.repository',
+    'adapters/KyselyContentTransactionRunner\\.adapter',
     'domain/ContentRowMapping\\.rules',
     'domain/ContentTree\\.entity',
     'adapters/TreeLoader\\.adapter',

@@ -105,7 +105,7 @@ export default async function PageProjects() {
           {view.backLabel !== null ? (
             <Link
               href={ABOUT_ME_PAGE_PATHS.ABOUT_ME}
-              className="text-primary focus-visible:ring-ring rounded-item text-sm font-semibold underline underline-offset-4 hover:no-underline focus-visible:ring-2 focus-visible:outline-none"
+              className="text-primary focus-visible:ring-ring rounded-item inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline underline-offset-4 hover:no-underline focus-visible:ring-2 focus-visible:outline-none"
             >
               <span aria-hidden="true">&larr; </span>
               {view.backLabel}

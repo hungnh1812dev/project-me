@@ -21,7 +21,7 @@ const API_CLIENT_BAN = {
 };
 const FEATURES_BAN = {
   group: ['**/features', '**/features/**'],
-  message: 'lib/ and config/ never depend on features.',
+  message: 'lib/, config/ and components/ never depend on features.',
 };
 const VIEWS_BAN = {
   group: ['@views/**', '**/views/**'],
@@ -176,7 +176,7 @@ export default [
     ['src/app/**', 'src/views/**', 'test/architecture/**'],
   ),
   ...importBoundary(['src/features/**'], [WIRING_BAN, APP_BAN, API_CLIENT_BAN, VIEWS_BAN]),
-  ...importBoundary(['src/components/**'], [WIRING_BAN, APP_BAN, VIEWS_BAN]),
+  ...importBoundary(['src/components/**'], [WIRING_BAN, APP_BAN, VIEWS_BAN, FEATURES_BAN]),
   ...importBoundary(['src/views/**'], [WIRING_BAN, APP_BAN]),
   ...importBoundary(
     ['src/views/*/**'],

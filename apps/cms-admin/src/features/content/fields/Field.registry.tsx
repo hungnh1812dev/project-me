@@ -4,7 +4,6 @@ import {
   DateTimePicker,
   JsonInput,
   NumberInput,
-  SelectInput,
   SwitchInput,
   TextAreaInput,
   TextInput,
@@ -12,10 +11,10 @@ import {
 } from '@abyss/form-commons';
 import type { ScreenText } from '@config/locales';
 import { formatDateTime } from '@lib/DateFormat.rules';
-import { get, useFormContext, useWatch } from 'react-hook-form';
 
 import { MediaField, mediaToApi, mediaToForm } from '../../media';
 import { FIELD_TYPE, MASKED_VALUE } from '../Content.constants';
+import { EnumerationField } from './EnumerationField';
 import {
   booleanToForm,
   datetimeToApi,
@@ -41,6 +40,10 @@ export interface FieldRenderProps {
   options?: readonly string[] | undefined;
   /** Kinds a `media` field allows; other types ignore it. */
   allowedKinds?: readonly string[] | undefined;
+  /** A required `enumeration` offers no empty choice once it holds a value. */
+  isRequired?: boolean | undefined;
+  /** An `integer` with it refuses a value below 0. */
+  isUnsigned?: boolean | undefined;
   copy: ContentCopy;
 }
 
@@ -133,30 +136,6 @@ function plainForList(value: unknown): string | null {
   return typeof value === 'string' || typeof value === 'number' ? String(value) : null;
 }
 
-/**
- * Choices are the field's options. A stored value no longer listed stays as an
- * extra "not allowed" choice until another value is picked (CE-2).
- */
-function EnumerationField({ name, label, options = [], copy }: FieldRenderProps) {
-  const { formState } = useFormContext();
-  const stored: unknown = get(formState.defaultValues, name);
-  const current: unknown = useWatch({ name });
-  const isStaleValue =
-    typeof stored === 'string' && stored !== '' && !options.includes(stored) && current === stored;
-  const choices = options.map((option) => ({ value: option, label: option }));
-  if (isStaleValue) {
-    choices.push({ value: stored, label: copy.enumeration.notAllowed(stored) });
-  }
-  return (
-    <SelectInput
-      name={name}
-      label={label}
-      options={choices}
-      placeholder={copy.enumeration.emptyChoice}
-    />
-  );
-}
-
 /** The single map from field type to its input (SPEC: registry, not a switch). */
 export const FIELD_REGISTRY: Readonly<Record<string, FieldAdapter>> = {
   [FIELD_TYPE.TEXT]: text,
@@ -167,8 +146,14 @@ export const FIELD_REGISTRY: Readonly<Record<string, FieldAdapter>> = {
     listAlignment: 'right',
     toForm: numberToForm,
     toApi: numberToApi,
-    render: ({ name, label, copy }) => (
-      <NumberInput name={name} label={label} mode="integer" invalidMessage={copy.invalidInteger} />
+    render: ({ name, label, isUnsigned = false, copy }) => (
+      <NumberInput
+        name={name}
+        label={label}
+        mode="integer"
+        invalidMessage={copy.invalidInteger}
+        rules={isUnsigned ? { min: { value: 0, message: copy.negativeInteger } } : {}}
+      />
     ),
   },
   [FIELD_TYPE.DECIMAL]: {

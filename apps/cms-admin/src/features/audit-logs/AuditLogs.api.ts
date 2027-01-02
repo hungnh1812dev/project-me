@@ -23,6 +23,13 @@ export const AUDIT_REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{1,128}$/;
 /** An IP hash is 64 lower-case hex characters; the API answers 400 for anything else (SA-14). */
 export const AUDIT_IP_HASH_PATTERN = /^[0-9a-f]{64}$/;
 
+/** Who did it, as `GET /audit-logs` names the actor types. */
+export const AUDIT_ACTOR_TYPES = ['account', 'api_token', 'system'] as const;
+export type AuditActorType = (typeof AUDIT_ACTOR_TYPES)[number];
+
+/** The id of one reviewer session, as the event details show it. */
+export const AUDIT_REVIEWER_SESSION_ID_PATTERN = /^[A-Za-z0-9_-]{1,100}$/;
+
 /** The browser read from the stored user agent; `Other` names a family the API does not know. */
 export interface AuditLogBrowser {
   name: string;
@@ -68,7 +75,9 @@ export interface AuditLogListParams {
   from?: string;
   to?: string;
   action?: string;
+  actorType?: AuditActorType;
   reviewerOnly?: true;
+  reviewerSessionId?: string;
   origin?: string;
   authMethod?: string;
   failuresOnly?: true;

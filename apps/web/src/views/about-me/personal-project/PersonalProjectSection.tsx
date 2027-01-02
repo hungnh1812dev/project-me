@@ -122,7 +122,7 @@ export function PersonalProjectSection({
     >
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-14 px-4 py-16 sm:px-6 sm:py-20">
         {hasHead ? (
-          <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-10">
+          <RevealGroup className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-10">
             {title !== null ? (
               <h2
                 id={TITLE_ID}
@@ -152,7 +152,7 @@ export function PersonalProjectSection({
                 </div>
               ) : null}
             </div>
-          </div>
+          </RevealGroup>
         ) : null}
         {steps.length > 0 ? (
           <DrawSteps as="ol" className="flex flex-col items-stretch gap-4 lg:flex-row">

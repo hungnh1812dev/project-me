@@ -48,7 +48,7 @@ export function proxy(request: NextRequest): NextResponse {
 }
 
 /**
- * Everything except BFF calls (`/api/`) (route handlers set their own headers) the crawler files (`CRAWLER_FILE_PATHS`, exact paths), the app icons (`APP_ICON_PATHS`, exact paths), the health routes (`HEALTH_PATHS`, exact paths) and build assets. Prefetches
+ * Everything except BFF calls (`api/` is `BFF_BASE_PATH`, keep them in step; route handlers set their own headers), the crawler files (`CRAWLER_FILE_PATHS`, exact paths), the app icons (`APP_ICON_PATHS`, exact paths), the health routes (`HEALTH_PATHS`, exact paths) and build assets. Prefetches
  * run it too (no `missing` clause): the proxy overwrites `x-nonce` and the tag manager ID header, so a visitor's values never reach the layout. Must stay a static literal, with no capturing group (Next rejects it).
  */
 export const config = {

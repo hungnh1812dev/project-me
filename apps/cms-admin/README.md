@@ -202,15 +202,13 @@ Features (`src/features/`):
   width with the user menu (initials avatar: Profile, Change password, Security settings, Sign out; reviewers
   see only "End review") and, below `md`, the Menu button with its sheet; sections from
   `config/NavSections.constants.ts`, empty sections hidden;
-  `components/layouts/`).
-- **Folders** (`code-standards` §4.6): `app/` wires store, providers and routes;
+  `app/shell/`).
+- **Folders** (`code-standards` §4.6): `app/` wires store, providers and routes and holds the signed-in shell (`app/shell/`);
   `views/<page>/` holds one page and every part only it uses; `features/<name>/`
   holds a feature's API, queries, state, hooks and parts shared by several pages;
-  `components/` shared UI (`layouts/` for the shells); `lib/` the HTTP
+  `components/` shared UI (`layouts/` for the sign-in card and the leave guard); `lib/` the HTTP
   client, API service wiring, library setup and helpers; `config/` the constants and locale text.
-  Imports go down only: app → views → features → components / lib / config,
-  except `components/layouts/`, which reads session and caller state from
-  features and mounts the reviewer banner.
+  Imports go down only: app → views → features → components / lib / config.
   A view folder imports no other view (ESLint).
 - **View registry** (`src/views/Views.registry.ts`): every page with its `path`,
   optional `navItems` (label, path, permission subject and action) and optional

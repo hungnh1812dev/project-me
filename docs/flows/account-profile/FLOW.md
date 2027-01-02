@@ -1,6 +1,6 @@
 ---
 flow: account-profile
-modules: apps/cms-api/src/modules/identity, apps/cms-api/src/modules/media, apps/cms-admin/src/features/auth, apps/cms-admin/src/features/media, apps/cms-admin/src/views/profile, apps/cms-admin/src/components, apps/web/src/features/session, packages/form-commons/src/components/ui
+modules: apps/cms-api/src/modules/identity, apps/cms-api/src/modules/media, apps/cms-admin/src/features/auth, apps/cms-admin/src/features/media, apps/cms-admin/src/views/profile, apps/cms-admin/src/app/shell, apps/web/src/features/session, packages/form-commons/src/components/ui
 ---
 
 # Account profile: flow
@@ -76,7 +76,7 @@ sequenceDiagram
 | `apps/cms-admin/src/features/auth` | Current user with its avatar; the avatar change call (AP-1, AP-3) | [auth.md](../../modules/cms-admin/auth.md) |
 | `apps/cms-admin/src/features/media` | The File Library picker, images only (AP-3) | [media.md](../../modules/cms-admin/media.md) |
 | `apps/cms-admin/src/views/profile` | Avatar area with Change and Remove (AP-3) | [profile.md](../../modules/cms-admin/profile.md) |
-| `apps/cms-admin/src/components` | User menu button with the avatar (AP-4) | [components.md](../../modules/cms-admin/components.md) |
+| `apps/cms-admin/src/app/shell` | User menu button with the avatar (AP-4) | [app-shell.md](../../modules/cms-admin/app-shell.md) |
 | `apps/web/src/features/session` | Session user with its avatar from the BFF (AP-6) | [session.md](../../modules/web/session.md) |
 | `packages/form-commons/src/components/ui` | The avatar component and the initials rule (AP-5) | [ui.md](../../modules/form-commons/ui.md) |
 

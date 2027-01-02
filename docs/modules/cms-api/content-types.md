@@ -34,7 +34,7 @@ The module exports `ContentTypesModule` only. Every route needs a session and an
 
 - With `roles: update`, every type with all fields.
 - Otherwise only types the caller may `read`, with the readable fields and system fields only.
-- A field view carries its dotted path, display name, type, width, options, allowed media kinds, default, component flags, item title and subtitle fields, condition kind and `sensitive`.
+- A field view carries its dotted path, display name, type, width, options, allowed media kinds, default, `required` and `unsigned` when set, component flags, item title and subtitle fields, condition kind and `sensitive`.
 
 ## Schema save
 

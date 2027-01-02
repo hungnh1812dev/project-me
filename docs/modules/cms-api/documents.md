@@ -18,7 +18,7 @@ Create, read, update, publish and delete the documents of every content type. St
 
 ## Entry points
 
-Exports: `DocumentsModule`, `DocumentsQueryService` and `DocumentStatsService`, the list query types and limits used by `graphql`, and `bulkBodyLimit`.
+Exports: `DocumentsModule`, `DocumentsQueryService` and `DocumentStatsService`, the list query types and limits used by `graphql`, `bulkBodyLimit` and `documentBodyParser`.
 
 Collection routes are under `/documents/collection/:slug`, single types under `/documents/single/:slug`. A slug of the other kind answers 404.
 
@@ -53,6 +53,10 @@ Anonymous reads are limited to 120 per minute per IP where the public role allow
 - A row condition is checked before and after an update, so a write cannot move a document out of the caller's scope.
 - Publish takes `expectedVersion` and copies the draft over the published row. Unpublish removes the published row; delete removes both.
 - Discard takes `expectedVersion` too, restores the draft from the published copy and needs write access to every field. An unchanged draft answers `DOCUMENT_NOT_MODIFIED`.
+
+## Limits of one write
+
+The JSON body of a create or update is at most 1 MB, so a `richtext` can reach its own cap, and the document holds at most 200 component items in all, nested ones included (`400 DOCUMENT_INVALID`, `DOCUMENT_WRITE_LIMITS`).
 
 ## Bulk
 
@@ -122,7 +126,7 @@ Tests: 17 files (not listed).
 | `domain/ValueValidator.rules.ts` | Value validation on write |
 | `http/Bulk.controller.ts` | Bulk routes and response shape |
 | `http/Bulk.requests.ts` | Bulk body parsing |
-| `http/BulkBodyLimit.middleware.ts` | 1 MiB body limit for bulk |
+| `http/BulkBodyLimit.middleware.ts` | 1 MiB body limits for bulk and for the write of one document |
 | `http/CollectionDocuments.controller.ts` | Collection routes |
 | `http/DocumentStats.controller.ts` | `GET /document-stats` |
 | `http/Documents.requests.ts` | Query and body parsing |

@@ -5,7 +5,7 @@ import {
   CONTENT_WILDCARD_SUBJECT,
   PermissionAction,
 } from '../Access.constants';
-import type { PermissionGrant } from '../ActorContext.entity';
+import { accessNameSchema, type PermissionGrant } from '../ActorContext.entity';
 import {
   checkRowFieldLists,
   issue,
@@ -29,8 +29,8 @@ import { validateConditions } from './Conditions.rules';
  */
 
 const permissionInputSchema = z.strictObject({
-  subject: z.string(),
-  action: z.string(),
+  subject: accessNameSchema,
+  action: accessNameSchema,
   readableFields: z.unknown().optional(),
   writableFields: z.unknown().optional(),
   conditions: z.unknown().optional(),

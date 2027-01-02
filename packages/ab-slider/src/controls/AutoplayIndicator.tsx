@@ -20,7 +20,10 @@ function isInteractiveTarget(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest(INTERACTIVE_TARGET) !== null;
 }
 
-/** Shows while the slider has keyboard focus; Space inside that slider toggles autoplay (AS-34). */
+/**
+ * Shows while the slider has keyboard focus; Space inside that slider toggles autoplay (AS-34).
+ * The button never takes the focus: it may stand outside the slider, and would vanish as it got it.
+ */
 export function AutoplayIndicator({
   slider,
   autoplay,
@@ -53,6 +56,8 @@ export function AutoplayIndicator({
       type="button"
       className={className ?? 'ab-slider-autoplay-indicator'}
       aria-label={isPlaying ? text.pause : text.play}
+      tabIndex={-1}
+      onMouseDown={(event) => event.preventDefault()}
       onClick={toggle}
     >
       {icon(isPlaying)}

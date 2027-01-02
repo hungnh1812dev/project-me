@@ -9,6 +9,10 @@ export interface FieldNode {
   type: string;
   label: string;
   width: FieldWidth;
+  /** The document must fill it. */
+  isRequired?: boolean;
+  /** An `integer` that takes no negative value. */
+  isUnsigned?: boolean;
   /** Allowed values of an `enumeration` field. */
   options?: readonly string[];
   /** Kinds a `media` field allows; absent: every kind. */
@@ -53,6 +57,8 @@ export function buildFieldTree(fields: readonly ContentTypeField[]): FieldNode[]
       type: field.type,
       label: field.displayName ?? labelOf(name),
       width: field.width ?? DEFAULT_FIELD_WIDTH,
+      ...(field.required === true ? { isRequired: true } : {}),
+      ...(field.unsigned === true ? { isUnsigned: true } : {}),
       ...(field.options === undefined ? {} : { options: field.options }),
       ...(field.allowedKinds === undefined ? {} : { allowedKinds: field.allowedKinds }),
       ...(field.default === undefined ? {} : { defaultValue: field.default }),

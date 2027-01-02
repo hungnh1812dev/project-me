@@ -43,6 +43,14 @@ describe('describeHttpException', () => {
     expect(described.message).toBe('a bad; b bad');
   });
 
+  it('never repeats the path and query of an unknown route', () => {
+    const unknownRoute = new NotFoundException('Cannot GET /api/v1/nothing?token=secret');
+    expect(describeHttpException(unknownRoute).message).toBe('Not Found');
+    expect(describeHttpException(new NotFoundException('Document not found.')).message).toBe(
+      'Document not found.',
+    );
+  });
+
   it('uses HTTP_ERROR for an unmapped client status', () => {
     const described = describeHttpException(new HttpException('teapot', HttpStatus.I_AM_A_TEAPOT));
     expect(described.errorCode).toBe('HTTP_ERROR');

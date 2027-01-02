@@ -154,8 +154,12 @@ function changedFiles() {
   }
   const git = (...a) =>
     execFileSync('git', a, { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
-  const files = BASE ? git('diff', '--name-only', BASE) : git('diff', '--name-only', 'HEAD');
-  return [...new Set([...files, ...git('ls-files', '--others', '--exclude-standard')])];
+  return [
+    ...new Set([
+      ...git('diff', '--name-only', 'HEAD'),
+      ...git('ls-files', '--others', '--exclude-standard'),
+    ]),
+  ];
 }
 
 // Text of a file at the base (or HEAD); null when it did not exist there.
@@ -443,7 +447,7 @@ if (acc.unmeasured.length && !flag('--json')) {
 }
 
 const selected = [...specs].sort().map((s) => `tests/${s}`);
-// --json: the machine form for build-spec-source.mjs. Writes nothing; full means every spec runs.
+// --json: the machine form. Writes nothing; full means every spec runs.
 if (flag('--json')) {
   const full = acc.full || acc.unknown.length > 0;
   console.log(JSON.stringify({ specs: full ? onDisk.sort() : [...specs].sort(), full }));

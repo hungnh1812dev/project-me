@@ -51,7 +51,7 @@ React, react-hook-form, TanStack Query, axios, richtext from `form-commons`.
 ```
 content/ (5 files)
   api/ (3 files)
-  fields/ (11 files)
+  fields/ (12 files)
   items/ (4 files)
 ```
 
@@ -69,6 +69,7 @@ Tests: 19 files (not listed).
 | `api/ContentApi.context.tsx` | API provider and feature |
 | `fields/Document.form.ts` | Form values and document tree |
 | `fields/DynamicFormRenderer.tsx` | Renders a type's fields |
+| `fields/EnumerationField.tsx` | TODO (exports `EnumerationField`) |
 | `fields/Field.registry.tsx` | Input and list format per type |
 | `fields/FieldTree.rules.ts` | Field tree and masked fields |
 | `fields/FieldValueInput.tsx` | One value input, used in filters |

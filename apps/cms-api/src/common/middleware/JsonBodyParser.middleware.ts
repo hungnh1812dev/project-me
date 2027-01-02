@@ -90,6 +90,22 @@ export function jsonParser(req: Request, res: Response, next: NextFunction): voi
   parseJson(req, res, unlessAnswered(res, withFixedSyntaxError(next)));
 }
 
+/**
+ * `jsonParser` with another limit, for routes whose JSON may be larger. Mount it on
+ * their paths before the global parsers, which skip a body that is already read.
+ */
+export function createJsonParser(maxBytes: number): RequestHandler {
+  const parse = nestExpress.json({ limit: maxBytes });
+  return (req, res, next) => {
+    if (!req.is('json')) {
+      next();
+      return;
+    }
+    if (isRefusedAsTooLarge(req, res, maxBytes)) return;
+    parse(req, res, unlessAnswered(res, withFixedSyntaxError(next)));
+  };
+}
+
 /** Stands in for Nest's form parser the same way (the name makes Nest skip its own), so its limit is set here too. `jsonParser` runs first and refuses an over-long form body at once. */
 export function urlencodedParser(req: Request, res: Response, next: NextFunction): void {
   parseForm(req, res, unlessAnswered(res, next));

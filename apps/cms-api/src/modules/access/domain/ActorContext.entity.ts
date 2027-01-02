@@ -1,7 +1,11 @@
 import { z } from 'zod';
 
 import { DOMAIN_ERROR_KINDS, DomainError } from '../../../common/errors/Domain.errors';
-import { PERMISSION_ACTIONS, type PermissionAction } from './Access.constants';
+import {
+  ACCESS_NAME_MAX_LENGTH,
+  PERMISSION_ACTIONS,
+  type PermissionAction,
+} from './Access.constants';
 import type { FieldList } from './field-access/FieldPaths.rules';
 import { OWNER_ROLE_SLUG } from './SystemRoles.entity';
 
@@ -76,13 +80,15 @@ export class InvalidPolicyDataError extends Error {
   }
 }
 
-const fieldListSchema = z.array(z.string().min(1)).nullable();
+/** A subject, action or field path as sent; whether it exists is checked against the catalog. */
+export const accessNameSchema = z.string().max(ACCESS_NAME_MAX_LENGTH);
+const fieldListSchema = z.array(accessNameSchema.min(1)).nullable();
 const actionSchema = z.enum(PERMISSION_ACTIONS);
 
 export const tokenScopeSchema = z.strictObject({
   permissions: z.array(
     z.strictObject({
-      subject: z.string().min(1),
+      subject: accessNameSchema.min(1),
       action: actionSchema,
       readableFields: fieldListSchema.optional(),
       writableFields: fieldListSchema.optional(),

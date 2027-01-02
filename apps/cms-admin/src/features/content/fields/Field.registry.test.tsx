@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { EN_TEXT } from '@config/locales/en';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { FormProvider, useForm } from 'react-hook-form';
 
@@ -163,7 +163,7 @@ describe('adapterFor the new number and time types', () => {
 describe('adapterFor enumeration', () => {
   const options = ['draft', 'live'];
 
-  function Field({ stored }: { stored: string }) {
+  function Field({ stored, isRequired }: { stored: string; isRequired?: boolean }) {
     const form = useForm({ defaultValues: { value: stored } });
     return (
       <FormProvider {...form}>
@@ -171,6 +171,7 @@ describe('adapterFor enumeration', () => {
           name: 'value',
           label: 'Value',
           options,
+          isRequired,
           copy: EN_TEXT.content,
         })}
       </FormProvider>
@@ -184,6 +185,15 @@ describe('adapterFor enumeration', () => {
     expect(optionTexts()).toEqual([EN_TEXT.content.enumeration.emptyChoice, 'draft', 'live']);
   });
 
+  it('offers a required field the empty choice only until a value is picked (CE-2)', async () => {
+    render(<Field stored="" isRequired />);
+    const emptyChoice = EN_TEXT.content.enumeration.emptyChoice;
+    expect(optionTexts()).toEqual([emptyChoice, 'draft', 'live']);
+    await userEvent.selectOptions(screen.getByLabelText('Value'), 'live');
+    expect(optionTexts()).toEqual(['draft', 'live']);
+    expect(screen.getByLabelText('Value')).toHaveValue('live');
+  });
+
   it('shows a stored value that is no longer listed as "not allowed" until another is picked', async () => {
     render(<Field stored="old" />);
     const notAllowed = EN_TEXT.content.enumeration.notAllowed('old');
@@ -191,5 +201,43 @@ describe('adapterFor enumeration', () => {
     expect(screen.getByLabelText('Value')).toHaveValue('old');
     await userEvent.selectOptions(screen.getByLabelText('Value'), 'live');
     expect(optionTexts()).not.toContain(notAllowed);
+  });
+});
+
+describe('adapterFor integer', () => {
+  function Field({ isUnsigned }: { isUnsigned?: boolean }) {
+    const form = useForm({ mode: 'onTouched', defaultValues: { value: '' } });
+    return (
+      <FormProvider {...form}>
+        {adapterFor(FIELD_TYPE.INTEGER).render({
+          name: 'value',
+          label: 'Value',
+          isUnsigned,
+          copy: EN_TEXT.content,
+        })}
+      </FormProvider>
+    );
+  }
+
+  it.each([
+    ['-1', EN_TEXT.content.negativeInteger],
+    ['x', EN_TEXT.content.invalidInteger],
+  ])('an unsigned integer refuses "%s" with "%s" (CE-2)', async (typed, message) => {
+    render(<Field isUnsigned />);
+    await userEvent.type(screen.getByLabelText('Value'), typed);
+    await userEvent.tab();
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+
+  it.each([
+    [true, '0'],
+    [false, '-1'],
+  ])('unsigned %s: takes "%s" (CE-2)', async (isUnsigned, typed) => {
+    render(<Field isUnsigned={isUnsigned} />);
+    const input = screen.getByLabelText('Value');
+    await userEvent.type(input, typed);
+    await userEvent.tab();
+    await waitFor(() => expect(input).not.toHaveAttribute('aria-invalid', 'true'));
+    expect(screen.queryByText(EN_TEXT.content.negativeInteger)).toBeNull();
   });
 });

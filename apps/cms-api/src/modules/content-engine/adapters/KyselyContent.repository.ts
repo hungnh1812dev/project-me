@@ -58,23 +58,24 @@ export class KyselyContentRepository implements ContentRepository {
     const trx = contentTrxOf(unit);
     const { root } = this.registry.resolve(slug);
     const prepared = inputs.map((input) => {
-      const { documentId, publishedAt, locale, createdBy, ...tree } = input;
+      const { documentId, publishedAt, locale, createdBy, createdAt, ...tree } = input;
       assertDocumentId(documentId, 'documentId');
       assertTreeInput(root, tree);
-      return { documentId, publishedAt, locale, createdBy, tree };
+      return { documentId, publishedAt, locale, createdBy, createdAt, tree };
     });
 
     const inserted = await trx
       .withSchema(CONTENT_DB_SCHEMA)
       .insertInto(root.plan.name)
       .values(
-        prepared.map(({ documentId, publishedAt, locale, createdBy, tree }) => ({
+        prepared.map(({ documentId, publishedAt, locale, createdBy, createdAt, tree }) => ({
           ...toColumnValues(root, tree.values),
           document_id: documentId,
           published_at: publishedAt,
           locale: locale ?? null,
           created_by: createdBy ?? null,
           updated_by: createdBy ?? null,
+          ...(createdAt === undefined ? {} : { created_at: createdAt }),
         })),
       )
       .returning(['id', 'document_id', 'published_at'])

@@ -159,7 +159,7 @@ export function DocumentActions({
   );
 
   return (
-    <fieldset className="m-0 flex min-w-0 flex-wrap items-center justify-end gap-3 border-0 p-0">
+    <fieldset className="m-0 flex min-w-0 items-center justify-end gap-2 border-0 p-0 sm:gap-3">
       <legend className="sr-only">{copy.group}</legend>
       <Button
         type="submit"
