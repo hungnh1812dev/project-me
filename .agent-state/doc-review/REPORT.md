@@ -101,7 +101,7 @@ Progress (branch `fixed/security-access-gaps`): S1, S3, S5, S6, S7 fixed (S7: ex
 | D15 `database` activity recorder | `documents/Documents.module.ts:31-62` binds only the no-op recorder |
 | D28 input caps | see S2 |
 | RM-7, RM-8, sign-in acceptance 12-15 | Remember me, WebKit e2e |
-| Enumeration narrowing guard | `content:generate` writes no check when a field becomes an enum or loses options (`content-engine/domain/SqlGenerator.rules.ts`); 0017 was written by hand |
+| Enumeration narrowing guard | `content:generate` writes no check when a field becomes an enum or loses options (`content-engine/domain/SqlGenerator.rules.ts`); 0017 was written by hand. **Done 2027-01-02** (CM-19, feature enum-options-guard) |
 | AE criterion 15 checklist row | blocked by Q-AE20; AE-11 now rules it out, so the spec text should change |
 | Success criteria row 14 | no browser test sends an executable payload to the public web |
 | Open spec questions | Q-AE*, Q-PM*, Q-AM*, Q-HN4..6 (user decides) |
