@@ -251,6 +251,15 @@ describe('validateDefinition', () => {
       expect(errors.every((e) => e.rule === DEFINITION_RULES.SCHEMA_INVALID)).toBe(true);
     });
 
+    it('accepts 200 fields and refuses 201, in a component too', () => {
+      const fields = (count: number): Field[] =>
+        Array.from({ length: count }, (_, index) => ({ name: `f${index}`, type: 'string' }));
+      expect(isValid(definition(fields(200)))).toBe(true);
+      expect(errorsOf(definition(fields(201)))[0]?.path).toEqual(['fields']);
+      const inComponent = definition([component('a', fields(201))]);
+      expect(errorsOf(inComponent)[0]?.path).toEqual(['fields', 0, 'fields']);
+    });
+
     it('points at the offending key', () => {
       const [error] = errorsOf(definition([component('a', [{ name: 'b', type: 'uuid' }])]));
       expect(error?.path).toEqual(['fields', 0, 'fields', 0, 'type']);

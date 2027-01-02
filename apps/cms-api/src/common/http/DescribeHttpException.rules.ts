@@ -2,6 +2,7 @@ import {
   BadRequestException,
   HttpException,
   HttpStatus,
+  NotFoundException,
   PayloadTooLargeException,
   UnsupportedMediaTypeException,
 } from '@nestjs/common';
@@ -83,7 +84,17 @@ function isObject(value: unknown): value is ExceptionResponseObject {
   return typeof value === 'object' && value !== null;
 }
 
+/** Nest's text for an unmatched route, `Cannot <METHOD> <path and query>`: it repeats what the client sent (D28 point 5). */
+const UNKNOWN_ROUTE_MESSAGE = /^Cannot [A-Z]+ \//;
+
 function messageOf(exception: HttpException): string {
+  const message = rawMessageOf(exception);
+  const isUnknownRoute =
+    exception instanceof NotFoundException && UNKNOWN_ROUTE_MESSAGE.test(message);
+  return isUnknownRoute ? DOMAIN_ERROR_DEFAULT_MESSAGE[DOMAIN_ERROR_KINDS.NOT_FOUND] : message;
+}
+
+function rawMessageOf(exception: HttpException): string {
   const response = exception.getResponse();
   if (typeof response === 'string') return response;
   if (isObject(response)) {

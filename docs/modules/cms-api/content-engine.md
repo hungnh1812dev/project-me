@@ -83,7 +83,7 @@ content-engine/ (2 files)
   domain/ (12 files)
     field-types/ (8 files)
     migration/ (5 files)
-    validation/ (3 files)
+    validation/ (4 files)
 ```
 
 Tests: 18 files (not listed).
@@ -134,6 +134,7 @@ Tests: 18 files (not listed).
 | `domain/migration/TableDdl.rules.ts` | Create table statements |
 | `domain/validation/DefinitionFields.rules.ts` | Field checks |
 | `domain/validation/DefinitionNames.rules.ts` | Name and collision checks |
+| `domain/validation/FieldKeys.rules.ts` | `options` and `allowedKinds` keys |
 | `domain/validation/SchemaNames.rules.ts` | Names across all types |
 
 <!-- prettier-ignore-end -->

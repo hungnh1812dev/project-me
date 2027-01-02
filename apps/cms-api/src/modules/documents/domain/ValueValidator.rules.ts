@@ -8,7 +8,11 @@ import {
   type TableNode,
   type TreeInput,
 } from '../../content-engine';
-import { DOCUMENT_ERROR_CODES, DOCUMENT_ERROR_MESSAGES } from './Documents.constants';
+import {
+  DOCUMENT_ERROR_CODES,
+  DOCUMENT_ERROR_MESSAGES,
+  DOCUMENT_WRITE_LIMITS,
+} from './Documents.constants';
 
 export type WriteMode = 'create' | 'update';
 
@@ -148,6 +152,9 @@ export function validateTreeValues(
   tree: TreeInput,
   options: TreeValidationOptions,
 ): TreeInput {
+  if (countComponentRows(tree) > DOCUMENT_WRITE_LIMITS.MAX_COMPONENT_ROWS) {
+    throw invalid('components', DOCUMENT_ERROR_MESSAGES.TOO_MANY_COMPONENT_ROWS);
+  }
   const output = validateLevel(root, tree, '', '', options.mode === 'create', options);
   return {
     ...(output.values === undefined ? {} : { values: output.values }),
@@ -158,7 +165,7 @@ export function validateTreeValues(
 /** Component nesting past this is rejected by the tree check anyway; stop counting here. */
 const COUNT_MAX_DEPTH = 8;
 
-/** Component rows in a raw create item (every item of every component list, nested). */
+/** Component rows in a raw document (every item of every component list, nested). */
 export function countComponentRows(item: unknown, depth = 0): number {
   if (typeof item !== 'object' || item === null || depth > COUNT_MAX_DEPTH) {
     return 0;

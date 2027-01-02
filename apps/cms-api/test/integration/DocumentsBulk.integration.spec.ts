@@ -323,6 +323,24 @@ describe('document bulk (T34; Postgres 17 via Testcontainers)', () => {
       expect(body.results[1]).toMatchObject({ status: 'ok' });
     });
 
+    it('holds the same 200 rows for a write of one document', async () => {
+      const create = (count: number) =>
+        http()
+          .post(`${COLLECTION_DOCUMENTS}/post`)
+          .set(bearer(owner))
+          .send({
+            values: { title: 'rows' },
+            components: { rows: Array.from({ length: count }, () => ({ values: { label: 'r' } })) },
+          });
+      expect((await create(BULK_MAX_COMPONENT_ROWS)).status).toBe(201);
+      const over = await create(BULK_MAX_COMPONENT_ROWS + 1);
+      expect(over.status).toBe(400);
+      expect(over.body).toMatchObject({
+        errorCode: 'DOCUMENT_INVALID',
+        details: { path: 'components' },
+      });
+    });
+
     it('answers 413 over 1 MB and accepts a body between 100 KB and 1 MB', async () => {
       // Declared length over the limit: refused from the headers, before the body is sent.
       const declared = BULK_MAX_BODY_BYTES + 1_000;

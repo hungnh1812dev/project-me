@@ -3,7 +3,7 @@ import { expect, test, type Page, type Request } from '@playwright/test';
 import { API_PATHS } from '../src/Api.endpoints';
 import { ADMIN_COPY, contentNewPath } from '../src/Apps.contract';
 import { skipWithoutContentTypes } from '../src/ContentTypes.fixture';
-import { PAGE_CV_B_SLUG } from '../src/E2e.constants';
+import { HTTP, PAGE_CV_B_SLUG } from '../src/E2e.constants';
 import { contentSaveButton, fieldByLabel } from '../src/Locators.fixture';
 import { signInAsOwner } from '../src/Session.fixture';
 import { declareSpecSetup } from '../src/SpecSetup.fixture';
@@ -17,8 +17,8 @@ const valueCaps = copy.valueCaps;
 const TEXT_CAP = 1_000;
 const JSON_CAP_BYTES = 64 * 1024;
 const RICHTEXT_CAP = 200_000;
-/** Under the richtext cap, over the 100 KB body limit of one document write. */
-const OVER_BODY_LIMIT = 150_000;
+/** The stored value of plain text in the editor includes its paragraph tags. */
+const PARAGRAPH_TAGS = '<p></p>';
 const PHONE_WIDTH = 375;
 const PHONE_HEIGHT = 800;
 const EMOJI = '\u{1F600}';
@@ -125,18 +125,27 @@ test.describe.serial(
       await tech.fill('');
     });
 
-    test('a richtext over its cap names its error to the editor; one over the body limit names the size', async () => {
+    test('a richtext over its cap names its error to the editor; a refused body size is named', async () => {
       const summary = page.getByRole('textbox', { name: 'Summary', exact: true }).first();
       await summary.fill('r'.repeat(RICHTEXT_CAP + 1));
       await summary.blur();
       await expect(summary).toHaveAttribute('aria-invalid', 'true');
       await expect(summary).toHaveAccessibleDescription(/Use at most 200,000 characters/);
 
-      await summary.fill('r'.repeat(OVER_BODY_LIMIT));
+      await summary.fill('r'.repeat(RICHTEXT_CAP - PARAGRAPH_TAGS.length));
       await summary.blur();
       await expect(summary).not.toHaveAttribute('aria-invalid', 'true');
+      // The whole document rarely passes 1 MB, so the answer is given here; cms-api's own limit has its integration test.
+      const isDocumentWrite = (url: URL) => url.pathname.endsWith(DOCUMENTS_PATH);
+      await page.route(isDocumentWrite, (route) =>
+        route.fulfill({
+          status: HTTP.PAYLOAD_TOO_LARGE,
+          json: { statusCode: HTTP.PAYLOAD_TOO_LARGE, errorCode: 'PAYLOAD_TOO_LARGE' },
+        }),
+      );
       await contentSaveButton(page).click();
       await expect(page.getByText(copy.errors.tooLarge)).toBeVisible();
+      await page.unroute(isDocumentWrite);
       expect(writes).toHaveLength(1);
       writes.length = 0;
       await summary.fill('Short');

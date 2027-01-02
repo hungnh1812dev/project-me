@@ -16,6 +16,7 @@ import {
   CONDITION_VARIABLE_PREFIX,
   CONDITION_VARIABLES,
 } from '../Access.constants';
+import { accessNameSchema } from '../ActorContext.entity';
 
 /**
  * Conditions DSL (SPEC §8.3): a whitelisted JSON shape that is validated
@@ -87,7 +88,7 @@ const conditionSetSchema = z.strictObject({
   all: z
     .array(
       z.strictObject({
-        field: z.string(),
+        field: accessNameSchema,
         op: z.enum(CONDITION_OPERATORS),
         value: z.union([literalSchema, z.array(literalSchema)]),
       }),

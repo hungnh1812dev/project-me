@@ -55,8 +55,8 @@ export const NO_STORE_HEADER = { NAME: 'Cache-Control', VALUE: 'no-store' };
 export const USER_AGENT_HEADER = 'user-agent';
 
 /**
- * Largest request body, in bytes after inflating (D28 point 2). GraphQL, bulk and
- * uploads have their own limits in their modules.
+ * Largest request body, in bytes after inflating (D28 point 2). GraphQL, document
+ * writes, bulk and uploads have their own limits in their modules.
  */
 export const BODY_LIMITS = {
   /** Routes that need no session. */

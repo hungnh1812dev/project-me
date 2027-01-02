@@ -22,7 +22,12 @@ import { securityHeadersMiddleware } from './common/middleware/SecurityHeaders.m
 import { refuseUnstorableText } from './common/middleware/StorableText.middleware';
 import { type IAppConfig } from './config/AppConfig.setup';
 import { APP_LOGGER, type AppLogger } from './infrastructure/logging/AppLogger.port';
-import { BULK_BODY_LIMIT_MOUNT_PATHS, bulkBodyLimit } from './modules/documents';
+import {
+  BULK_BODY_LIMIT_MOUNT_PATHS,
+  bulkBodyLimit,
+  DOCUMENT_BODY_LIMIT_MOUNT_PATHS,
+  documentBodyParser,
+} from './modules/documents';
 import {
   GRAPHQL_BODY_LIMIT_MOUNT_PATH,
   graphqlBodyLimit,
@@ -65,6 +70,8 @@ export function configureApp(app: NestExpressApplication, config: IAppConfig): v
   app.use(GRAPHQL_BODY_LIMIT_MOUNT_PATH, graphqlBodyLimit);
   // SPEC §6: bulk bodies may be up to 1 MB (the global parsers stop at 100 KB).
   app.use(BULK_BODY_LIMIT_MOUNT_PATHS, bulkBodyLimit);
+  // D28: 1 MB for a write of one document, so a richtext can reach its own cap.
+  app.use(DOCUMENT_BODY_LIMIT_MOUNT_PATHS, documentBodyParser);
   // D28: 16 KiB on the routes that need no session, whatever headers the request carries.
   app.use([...PUBLIC_BODY_LIMIT_MOUNT_PATHS], publicBodyParser);
   // The global parsers (100 KB); the JSON one with a fixed message for malformed bodies (never the parser's, which quotes the body).

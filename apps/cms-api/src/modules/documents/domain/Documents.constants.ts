@@ -21,6 +21,13 @@ export const DOCUMENT_ERROR_CODES = {
   LIST_NOT_ALLOWED: 'DOCUMENT_LIST_NOT_ALLOWED',
 } as const;
 
+/** Limits of one document write, single or one item of a bulk create. */
+export const DOCUMENT_WRITE_LIMITS = {
+  MAX_COMPONENT_ROWS: 200,
+  /** Holds a `richtext` at its cap when every character takes four bytes. */
+  MAX_BODY_BYTES: 1024 * 1024,
+} as const;
+
 export const DOCUMENT_ERROR_MESSAGES = {
   NOT_FOUND: 'Document not found.',
   VERSION_CONFLICT:
@@ -30,6 +37,7 @@ export const DOCUMENT_ERROR_MESSAGES = {
   NOT_MODIFIED: 'The draft has no changes to discard.',
   PUBLISH_CONFLICT: 'The draft was changed since you loaded it. Reload it and publish again.',
   REQUIRED: 'is required',
+  TOO_MANY_COMPONENT_ROWS: `hold more than ${DOCUMENT_WRITE_LIMITS.MAX_COMPONENT_ROWS} items in all`,
   INVALID_TYPE: 'does not match the type of the field',
   LIST_NOT_ALLOWED: 'This content type cannot be listed.',
   SINGLE_EXISTS: 'This single type already has its document.',
@@ -174,7 +182,7 @@ export const PRESENCE_MESSAGES = {
 /** SPEC §6 bulk limits. */
 export const BULK_LIMITS = {
   MAX_ITEMS: 50,
-  MAX_COMPONENT_ROWS_PER_ITEM: 200,
+  MAX_COMPONENT_ROWS_PER_ITEM: DOCUMENT_WRITE_LIMITS.MAX_COMPONENT_ROWS,
   MAX_BODY_BYTES: 1024 * 1024,
 } as const;
 
